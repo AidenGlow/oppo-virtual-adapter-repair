@@ -27,25 +27,52 @@ func generate() error {
 	if err := xml.Unmarshal(manifest, &document); err != nil {
 		return fmt.Errorf("manifest XML 无效：%w", err)
 	}
-	// 三层目录：RT_MANIFEST(24) → CREATEPROCESS_MANIFEST_RESOURCE_ID(1) → 中性语言(0)。
-	data := make([]byte, (88+len(manifest)+3)&^3)
+	ico, err := os.ReadFile("assets/app.ico")
+	if err != nil {
+		return err
+	}
+	icons, group, err := iconResources(ico)
+	if err != nil {
+		return err
+	}
+	resources := []struct {
+		kind     int
+		payloads [][]byte
+	}{{3, icons}, {14, [][]byte{group}}, {24, [][]byte{manifest}}}
+	var data []byte
+	var fixups []int
+	alloc := func(size int) int { at := len(data); data = append(data, make([]byte, (size+3)&^3)...); return at }
 	u16 := func(b []byte, at int, v uint16) { binary.LittleEndian.PutUint16(b[at:], v) }
 	u32 := func(b []byte, at int, v uint32) { binary.LittleEndian.PutUint32(b[at:], v) }
-	for _, at := range []int{0, 24, 48} {
-		u16(data, at+14, 1)
+	dir := func(count int) int { at := alloc(16 + 8*count); u16(data, at+14, uint16(count)); return at }
+	entry := func(parent, index, id, child int, subdir bool) {
+		at := parent + 16 + 8*index
+		u32(data, at, uint32(id))
+		offset := uint32(child)
+		if subdir {
+			offset |= 0x80000000
+		}
+		u32(data, at+4, offset)
 	}
-	u32(data, 16, 24)
-	u32(data, 20, 0x80000000|24)
-	u32(data, 40, 1)
-	u32(data, 44, 0x80000000|48)
-	u32(data, 68, 72)
-	u32(data, 72, 88) // 链接器以 ADDR32NB 重定位至资源节 RVA。
-	u32(data, 76, uint32(len(manifest)))
-	u32(data, 80, 65001)
-	copy(data[88:], manifest)
+	root := dir(len(resources))
+	for i, kind := range resources {
+		names := dir(len(kind.payloads))
+		entry(root, i, kind.kind, names, true)
+		for j, payload := range kind.payloads {
+			languages := dir(1)
+			entry(names, j, j+1, languages, true)
+			desc := alloc(16)
+			entry(languages, 0, 0, desc, false)
+			at := alloc(len(payload))
+			copy(data[at:], payload)
+			u32(data, desc, uint32(at))
+			u32(data, desc+4, uint32(len(payload)))
+			fixups = append(fixups, desc)
+		}
+	}
 
 	relocations := 60 + len(data)
-	symbols := relocations + 10
+	symbols := relocations + 10*len(fixups)
 	object := make([]byte, symbols+18+4)
 	u16(object, 0, 0x8664)
 	u16(object, 2, 1)
@@ -55,14 +82,43 @@ func generate() error {
 	u32(object, 36, uint32(len(data)))
 	u32(object, 40, 60)
 	u32(object, 44, uint32(relocations))
-	u16(object, 52, 1)
+	u16(object, 52, uint16(len(fixups)))
 	u32(object, 56, 0x40300040) // 已初始化、只读、4 字节对齐。
 	copy(object[60:], data)
-	u32(object, relocations, 72)
-	u16(object, relocations+8, 3) // IMAGE_REL_AMD64_ADDR32NB
+	for i, at := range fixups {
+		u32(object, relocations+i*10, uint32(at))
+		u16(object, relocations+i*10+8, 3)
+	} // IMAGE_REL_AMD64_ADDR32NB
 	copy(object[symbols:], ".rsrc")
 	u16(object, symbols+12, 1)
 	object[symbols+16] = 3 // IMAGE_SYM_CLASS_STATIC
 	u32(object, symbols+18, 4)
 	return os.WriteFile("app_windows_amd64.syso", object, 0644)
+}
+
+// Convert the ICO directory into an RT_GROUP_ICON referencing separate RT_ICON payloads.
+func iconResources(ico []byte) ([][]byte, []byte, error) {
+	if len(ico) < 6 || binary.LittleEndian.Uint32(ico) != 0x10000 {
+		return nil, nil, fmt.Errorf("invalid ICO header")
+	}
+	count := int(binary.LittleEndian.Uint16(ico[4:]))
+	if count == 0 || len(ico) < 6+count*16 {
+		return nil, nil, fmt.Errorf("invalid ICO directory")
+	}
+	group := make([]byte, 6+14*count)
+	copy(group, ico[:6])
+	icons := make([][]byte, count)
+	for i := range icons {
+		src := ico[6+i*16:]
+		dst := group[6+i*14:]
+		size := int(binary.LittleEndian.Uint32(src[8:]))
+		offset := int(binary.LittleEndian.Uint32(src[12:]))
+		if size == 0 || offset < 6+16*count || offset > len(ico)-size {
+			return nil, nil, fmt.Errorf("invalid ICO image %d", i)
+		}
+		copy(dst[:12], src[:12])
+		binary.LittleEndian.PutUint16(dst[12:], uint16(i+1))
+		icons[i] = ico[offset : offset+size]
+	}
+	return icons, group, nil
 }

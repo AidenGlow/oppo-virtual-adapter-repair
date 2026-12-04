@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -108,7 +109,7 @@ func TestEffectivenessChecksRevAndCFWWithoutWritingFiles(t *testing.T) {
 				}, "unknown"},
 			} {
 				t.Run(tc.coreName, func(t *testing.T) {
-					result := checkEffectiveness(context.Background(), candidate, "WLAN", runtimeDependencies{tc.inspect, tc.fetch})
+					result := checkEffectiveness(context.Background(), candidate, "WLAN", runtimeDependencies{Inspect: tc.inspect, Fetch: tc.fetch})
 					if result.State != tc.want {
 						t.Fatal(result)
 					}
@@ -128,7 +129,7 @@ func TestEffectivenessChecksRevAndCFWWithoutWritingFiles(t *testing.T) {
 }
 func TestEffectivenessDetectsChangesAndManualTargetBoundaries(t *testing.T) {
 	candidate, core := writeCheckFixture(t, clientRev)
-	deps := runtimeDependencies{func(context.Context) ([]coreProcess, error) { return []coreProcess{core}, nil }, func(context.Context, coreProcess, runtimeEndpoint) ([]byte, error) {
+	deps := runtimeDependencies{Inspect: func(context.Context) ([]coreProcess, error) { return []coreProcess{core}, nil }, Fetch: func(context.Context, coreProcess, runtimeEndpoint) ([]byte, error) {
 		return runtimeJSON("WLAN", false, true), nil
 	}}
 	if r := checkEffectiveness(context.Background(), candidate, "Ethernet", deps); r.State != "source-changed" {
@@ -170,7 +171,7 @@ func TestRepairCheckAndRestoreRoundTripUsesTemporaryFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	deps := runtimeDependencies{func(context.Context) ([]coreProcess, error) { return []coreProcess{core}, nil }, func(context.Context, coreProcess, runtimeEndpoint) ([]byte, error) {
+	deps := runtimeDependencies{Inspect: func(context.Context) ([]coreProcess, error) { return []coreProcess{core}, nil }, Fetch: func(context.Context, coreProcess, runtimeEndpoint) ([]byte, error) {
 		return runtimeJSON("WLAN", false, true), nil
 	}}
 	if r := checkEffectiveness(context.Background(), candidate, "WLAN", deps); r.State != "effective" {
@@ -186,5 +187,24 @@ func TestRepairCheckAndRestoreRoundTripUsesTemporaryFiles(t *testing.T) {
 	restored, _ := os.ReadFile(candidate.Path)
 	if !bytes.Equal(restored, original) {
 		t.Fatal("roundtrip did not restore original bytes")
+	}
+}
+
+func TestForwardingIndependentOfProxyState(t *testing.T) {
+	candidate, _ := writeCheckFixture(t, clientRev)
+	for _, note := range []string{"已开启", "已关闭", "无法确认"} {
+		deps := runtimeDependencies{
+			Inspect: func(context.Context) ([]coreProcess, error) { return nil, nil },
+			Forwarding: func(ctx context.Context, name string) string {
+				if name != "WLAN" {
+					return "wrong adapter"
+				}
+				return note
+			},
+		}
+		r := checkEffectiveness(context.Background(), candidate, "WLAN", deps)
+		if r.State != "not-running" || !strings.Contains(r.Detail, "IPv4 转发（WLAN）："+note) {
+			t.Fatal(r)
+		}
 	}
 }

@@ -175,7 +175,7 @@ func mainUI() {
 	dllFindButton = a("BUTTON", "重新查找", -212, 196, 82, 32, bsOwnerDraw|wTab, findDLL, 0, modeDLL, "")
 	a("BUTTON", "手动选择", -122, 196, 90, 32, bsOwnerDraw|wTab, selectDll, 0, modeDLL, "")
 	checkBox = a("BUTTON", "我已登录并连接手机，且已核对文件属于 OPPO 互联", 32, 236, -32, 32, bsAutoCheckbox|0x2000|wTab, checkDLLReady, 0, modeDLL, "")
-	a("STATIC", "可能遇到：手机连接失败、无法连接新设备或更新后需重修。\r\n如遇问题可点击恢复；请保留已改名 DLL。", 44, 281, -44, 40, 0, 0, 1, modeDLL, "notice")
+	a("STATIC", "依赖 USB 连接或投屏？建议先试 Clash / Mihomo 配置。\r\n如遇问题可点击恢复；请保留已改名 DLL。", 44, 281, -44, 40, 0, 0, 1, modeDLL, "notice")
 	renameButton = a("BUTTON", "修复 DLL", 32, 340, 180, 36, bsOwnerDraw|wTab, renameDll, 0, modeDLL, "")
 	restoreDLLButton = a("BUTTON", "恢复 DLL", 224, 340, 128, 36, bsOwnerDraw|wTab, restoreDll, 0, modeDLL, "")
 
@@ -266,6 +266,10 @@ func afterDLL() {
 		text(statusText, "文件修改成功。请稍后手动重启 Windows，再验证连接。")
 	}
 }
+
+var confirmDLLChange = alertFor
+var finishDLLChange = afterDLL
+
 func renameAction(restore bool) {
 	if currentMode != modeDLL || dllPath == "" {
 		return
@@ -277,26 +281,30 @@ func renameAction(restore bool) {
 			return
 		}
 	}
-	original, changed, e := dllPair(dllPath)
+	plan, e := prepareDLLChange(dllPath, restore)
 	if e != nil {
-		alert("路径错误", e.Error(), errIcon)
+		detail := fileFailureMessage(e, modeDLL, dllPath)
+		alert("操作失败", detail, errIcon)
+		text(statusText, detail)
 		return
 	}
-	source, target := original, changed
+	source, target := plan.source, plan.target
 	title := "最终确认：修复 DLL"
 	if restore {
-		source, target = changed, original
 		title = "最终确认：恢复 DLL"
 	}
 	body := "即将执行：\n" + source + "\n→\n" + target + "\n\n请确认这是 OPPO 互联的真实 daemon 安装目录。"
 	if !restore {
-		body += "\n\n必须已登录且手机保持连接；修改后可能不能连接新设备。"
+		body += "\n\n即使手机已连接，改名并重启后也可能无法使用 USB 连接、投屏或添加新设备。依赖 USB 时可先试“Clash / Mihomo 配置”。"
+	}
+	if plan.targetInfo != nil {
+		body += "\n\n目标文件已存在。点击‘是’将用 “" + filepath.Base(source) + "” 直接覆盖 “" + filepath.Base(target) + "”，不保留旧副本。"
 	}
 	body += "\n\n完成后需要重启 Windows。点击‘是’才会修改。"
-	if !alertFor(win, title, body, yesNo|warning) {
+	if !confirmDLLChange(win, title, body, yesNo|warning) {
 		return
 	}
-	result, e := changeDLL(dllPath, restore)
+	result, e := applyDLLChange(plan, plan.targetInfo != nil)
 	if e != nil {
 		detail := fileFailureMessage(e, modeDLL, source)
 		alert("操作失败", detail, errIcon)
@@ -305,8 +313,9 @@ func renameAction(restore bool) {
 	}
 	useManualDLL(result)
 	refreshMainActions()
-	text(statusText, "DLL 操作成功："+result+"\r\n请重启 Windows 后验证。")
-	afterDLL()
+	finishDLLChange()
+	message := "DLL 操作成功：" + result + "\r\n请重启 Windows 后验证。"
+	text(statusText, message)
 }
 func restoreAction() {
 	if currentMode != modeYAML {

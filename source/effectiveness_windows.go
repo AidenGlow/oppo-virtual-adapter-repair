@@ -60,7 +60,28 @@ func inspectWindowsRuntimeProcesses(ctx context.Context) ([]coreProcess, error) 
 	return result.Cores, nil
 }
 func checkWindowsEffectiveness(ctx context.Context, candidate pathCandidate, expected string) effectivenessResult {
-	return checkEffectiveness(ctx, candidate, expected, runtimeDependencies{runtimeInspector, fetchWindowsRuntime})
+	return checkEffectiveness(ctx, candidate, expected, runtimeDependencies{Inspect: runtimeInspector, Fetch: fetchWindowsRuntime, Forwarding: readIPv4Forwarding})
+}
+func readIPv4Forwarding(ctx context.Context, adapter string) string {
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	// An exact alias comparison avoids wildcard expansion and command interpolation.
+	const query = `$ErrorActionPreference='Stop'
+$row=@(Get-NetIPInterface -AddressFamily IPv4 -PolicyStore ActiveStore | Where-Object { $_.InterfaceAlias -eq $env:OPPO_CHECK_ALIAS })
+if ($row.Count -eq 1) { [string]$row[0].Forwarding }`
+	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", query)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd.Env = append(os.Environ(), "OPPO_CHECK_ALIAS="+adapter)
+	raw, err := cmd.Output()
+	if err == nil {
+		switch strings.TrimSpace(string(raw)) {
+		case "Enabled":
+			return "已开启。若 TUN 仍断网，可检查代理日志是否出现 reject loopback connection。"
+		case "Disabled":
+			return "已关闭。"
+		}
+	}
+	return "无法确认。请核对网卡是否仍存在，然后重新检查。"
 }
 func sameCore(a, b coreProcess) bool {
 	return a.PID == b.PID && a.Started != "" && a.Started == b.Started && sameConfigPath(a.ConfigPath, b.ConfigPath) && strings.EqualFold(a.DataDir, b.DataDir) && !b.ControllerOverride

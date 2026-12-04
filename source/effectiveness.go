@@ -28,8 +28,9 @@ type runtimeSettings struct {
 }
 type runtimeEndpoint struct{ Address, Pipe, Secret string }
 type runtimeDependencies struct {
-	Inspect func(context.Context) ([]coreProcess, error)
-	Fetch   func(context.Context, coreProcess, runtimeEndpoint) ([]byte, error)
+	Forwarding func(context.Context, string) string
+	Inspect    func(context.Context) ([]coreProcess, error)
+	Fetch      func(context.Context, coreProcess, runtimeEndpoint) ([]byte, error)
 }
 
 func sameConfigPath(a, b string) bool {
@@ -121,7 +122,7 @@ func compareRuntimeSettings(raw []byte, expected string) effectivenessResult {
 	}
 	return effectivenessResult{"effective", "配置已生效（当前运行内核）", "内核已采用网卡：" + expected + "，自动选择出口已关闭，TUN 已开启。\r\n可再打开常用网页确认实际联网情况。"}
 }
-func checkEffectiveness(ctx context.Context, candidate pathCandidate, expected string, deps runtimeDependencies) effectivenessResult {
+func checkEffectiveness(ctx context.Context, candidate pathCandidate, expected string, deps runtimeDependencies) (result effectivenessResult) {
 	unknown := func(detail string) effectivenessResult {
 		return effectivenessResult{"unknown", "无法确认是否生效", detail}
 	}
@@ -144,6 +145,19 @@ func checkEffectiveness(ctx context.Context, candidate pathCandidate, expected s
 		if err != nil || !sameConfigPath(current.Path, candidate.Path) {
 			return unknown("CFW 当前启用配置已变化或无法读取，请重新识别后检查。")
 		}
+	}
+	// Inspect the selected interface independently of whether a proxy core is running.
+	if deps.Forwarding != nil {
+		report := make(chan string, 1)
+		go func() { report <- deps.Forwarding(ctx, adapter) }()
+		defer func() {
+			detail := "无法读取（查询超时或已取消）"
+			select {
+			case detail = <-report:
+			case <-ctx.Done():
+			}
+			result.Detail += "\r\nIPv4 转发（" + adapter + "）：" + detail
+		}()
 	}
 	cores, err := deps.Inspect(ctx)
 	if err != nil {

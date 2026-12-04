@@ -181,11 +181,10 @@ func finishPathSearch(token uintptr) {
 		if mode == modeDLL {
 			dllCandidates = result.Candidates
 			fillPathChoices(dllText, "请选择已找到的 OPPO 文件", dllCandidates)
-			if len(dllCandidates) == 1 {
-				sendMessage.Call(dllText, comboSetSelection, 1, 0)
+			if len(dllCandidates) > 0 {
+				index := preferredDLLIndex(dllCandidates)
+				sendMessage.Call(dllText, comboSetSelection, uintptr(index+1), 0)
 				useDLLChoice()
-			} else if len(dllCandidates) > 1 {
-				text(statusText, "找到多处 OPPO 候选文件，请在列表中选择实际安装目录；尚未修改。")
 			} else {
 				text(statusText, result.Note)
 			}

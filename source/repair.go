@@ -178,30 +178,13 @@ func isWindowsBinary(p string) error {
 	return nil
 }
 func changeDLL(selected string, restore bool) (string, error) {
-	a, b, e := dllPair(selected)
-	if e != nil {
-		return "", e
+	plan, err := prepareDLLChange(selected, restore)
+	if err != nil {
+		return "", err
 	}
-	if restore {
-		a, b = b, a
-	}
-	if e = checkDLLPath(a); e != nil {
-		return "", e
-	}
-	if e = isWindowsBinary(a); e != nil {
-		return "", e
-	}
-	if _, e = os.Lstat(b); e == nil {
-		return "", errors.New("目标文件已存在，为防止覆盖已取消")
-	}
-	if !os.IsNotExist(e) {
-		return "", e
-	}
-	if e = renameNoReplace(a, b); e != nil {
-		return "", fmt.Errorf("重命名 DLL 失败：%w", e)
-	}
-	return b, nil
+	return applyDLLChange(plan, false)
 }
+
 func backupFile(p string) (string, error) {
 	if e := ordinary(p); e != nil {
 		return "", e

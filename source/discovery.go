@@ -53,6 +53,27 @@ func uniqueRoots(roots []searchRoot) []searchRoot {
 	}
 	return out
 }
+// Prefer the original DLL in the standard installation. Ties keep discovery order.
+func preferredDLLIndex(candidates []pathCandidate) int {
+	firstOriginal := -1
+	for i, c := range candidates {
+		if !strings.EqualFold(filepath.Base(c.Path), "wintun.dll") {
+			continue
+		}
+		dir := filepath.Dir(c.Path)
+		if strings.EqualFold(filepath.Base(dir), "daemon") && strings.EqualFold(filepath.Base(filepath.Dir(dir)), "Oppo Connect") {
+			return i
+		}
+		if firstOriginal < 0 {
+			firstOriginal = i
+		}
+	}
+	if firstOriginal >= 0 || len(candidates) == 0 {
+		return firstOriginal
+	}
+	return 0
+}
+
 func findDLLCandidates(ctx context.Context, roots []searchRoot) pathSearchResult {
 	result := pathSearchResult{}
 	seen := map[string]bool{}

@@ -4,7 +4,7 @@
 
 **安装 OPPO 互联后，Clash / Mihomo 开启 TUN 模式就断网、无法联网？** 这是一个面向 Windows 的中文修复工具，将 OPPO 程序文件处理、代理联网网卡配置和备份恢复放在同一个界面里，帮助排查 OPPO 互联与 TUN 虚拟网卡的兼容性冲突。
 
-**Windows 10 / 11 · 64 位 · 单文件 EXE · 支持 Clash Verge Rev 和 Clash for Windows · 当前稳定版 v1.11.0**
+**Windows 10 / 11 · 64 位 · 单文件 EXE · 支持 Clash Verge Rev 和 Clash for Windows · 当前稳定版 v1.12.0**
 
 ## 下载与运行
 
@@ -36,11 +36,16 @@ Clash Verge Rev 的[讨论 #6712](https://github.com/clash-verge-rev/clash-verge
 | **OPPO DLL 修复** | 自动寻找 OPPO 安装目录中的 `daemon/wintun.dll`，确认后改名以排查相关组件冲突，支持恢复原名 | 先登录 OPPO 互联并保持手机连接；修复和恢复后均需重启电脑。修改可能影响新设备连接 |
 | **Clash / Mihomo 配置** | 自动识别 Clash Verge Rev / Clash for Windows 的配置，由用户选择实际联网网卡，明确 TUN 出口 | 先完全退出代理客户端；确认修改后重新打开。换网络、订阅刷新或扩展脚本可能要求重新核对设置 |
 
+使用 USB 连接或投屏时，建议先试“Clash / Mihomo 配置”。即使改名前已经连上手机，重启后 USB 仍可能无法连接。
+
+“检查是否生效”分别显示代理内核是否采用配置，以及所选网卡的当前 IPv4 转发状态。若转发已开启且 TUN 仍断网，可查看代理日志中是否出现 `reject loopback connection`。仅凭转发开启无法确定断网原因。查询失败显示“无法确认”，工具不会修改转发设置或系统服务。
+
 ## 如何使用
 
-1. 选择一种修复方式，等待工具定位文件；特殊路径可手动指定。
+1. 选择一种修复方式，等待工具定位文件；DLL 方式优先选中 Oppo Connect 安装目录中 daemon 下的 wintun.dll，可在列表中改选，也可手动指定。
 2. DLL 方式核对目录并确认手机已连接；配置方式先退出代理软件，再扫描并选择实际联网网卡。默认只显示已连接物理网卡，也可查看全部网卡。
 3. 核对最终确认窗口中的文件路径和修改内容，确认后执行。
+   - DLL 修复或恢复时若目标已存在，点击“是”直接覆盖，旧目标不留备份。点击“否”取消。
 4. 按提示重启电脑或重开代理客户端。配置方式可点击“检查是否生效”，查看运行内核是否采用了设置，再打开常用网页确认联网。
 
 **打开界面、识别配置、扫描网卡和检查是否生效均只读；文件修改需要最终确认。** 工具处理用户选定的文件，保留备份；不安装驱动、不调整系统 DNS、路由表或全局代理。
@@ -79,7 +84,7 @@ Clash Verge Rev 的[讨论 #6712](https://github.com/clash-verge-rev/clash-verge
 
 ## 验证与说明
 
-当前稳定版已通过 **82 项顶层测试、31 个模糊测试种子，0 失败**；1 项符号链接测试因系统权限不足跳过。临时文件验证了修复、保留后改节点和规则的局部撤销、整份恢复及真实文件占用程序识别。测试范围和复现记录见 [TEST_RESULTS.md](TEST_RESULTS.md)。
+当前稳定版已通过 **89 项顶层测试、31 个模糊测试种子，0 失败**；1 项符号链接测试因系统权限不足跳过。临时文件验证了修复、保留后改节点和规则的局部撤销、整份恢复及真实文件占用程序识别。测试范围和复现记录见 [TEST_RESULTS.md](TEST_RESULTS.md)。
 
 本项目是第三方工具。实际连接效果取决于软件版本和网络环境；具体操作前提及恢复条件见[使用说明](docs/使用说明.md)，版本改动记录在 [CHANGELOG](CHANGELOG.md)。
 
@@ -91,10 +96,10 @@ Clash Verge Rev 的[讨论 #6712](https://github.com/clash-verge-rev/clash-verge
 Set-Location 'source'
 go test -mod=vendor -count=1 ./...
 go vet -mod=vendor ./...
-go build -trimpath -mod=vendor -ldflags='-H windowsgui -s -w' -o '..\OPPO互联连接修复工具_v1.11.0.exe' .
+go build -trimpath -mod=vendor -ldflags='-H windowsgui -s -w' -o '..\OPPO互联连接修复工具_v1.12.0.exe' .
 ```
 
-本版实际使用 Go 1.27.2 构建；未使用 Go 1.23 工具链复测。发布构建使用 `-trimpath` 去除本机编译路径。修改 `app.manifest` 后先运行 `go generate .`。
+本版实际使用 Go 1.27.4 构建；未使用 Go 1.23 工具链复测。发布构建使用 `-trimpath` 去除本机编译路径。修改 `app.manifest` 后先运行 `go generate .`。
 
 自有代码使用 [MIT 许可证](LICENSE)。第三方组件和软件图标的来源及许可见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。版本变化见 [CHANGELOG](CHANGELOG.md)。
 

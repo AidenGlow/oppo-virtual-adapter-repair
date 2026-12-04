@@ -29,19 +29,28 @@ func TestUIAutoLocateDLLDoesNotConfirmRepair(t *testing.T) {
 	previous := pathDiscoverer
 	defer func() { pathDiscoverer = previous }()
 	pathDiscoverer = func(context.Context, repairMode) pathSearchResult {
-		return pathSearchResult{Candidates: []pathCandidate{{Path: `C:\OPPO\daemon\wintun.dll`, Label: "已找到 OPPO 文件"}}}
+		return pathSearchResult{Candidates: []pathCandidate{
+			{Path: "C:/Old/daemon/" + suffix, Label: "可恢复"},
+			{Path: "C:/PC Connect/daemon/wintun.dll", Label: "其他安装"},
+			{Path: "E:/OPPO Connect/daemon/WINTUN.DLL", Label: "当前安装"},
+		}}
 	}
 	runOnGUIThread(func() {
 		h := createMainWindow()
 		defer destroyWindow.Call(h)
 		setRepairMode(modeDLL)
 		awaitPathResult(t, activePathSearch)
-		if dllPath == "" || enabledForTest(renameButton) {
+		if selectedPathIndex(dllText) != 2 || dllPath != dllCandidates[2].Path || enabledForTest(renameButton) {
 			t.Fatal("自动定位未完成或跳过了手机连接确认")
 		}
 		check, _, _ := sendMessage.Call(checkBox, checkGet, 0, 0)
 		if check != 0 {
 			t.Fatal("自动勾选了手机连接")
+		}
+		sendMessage.Call(dllText, comboSetSelection, 1, 0)
+		useDLLChoice()
+		if dllPath != dllCandidates[0].Path || !enabledForTest(restoreDLLButton) {
+			t.Fatal("无法改选恢复文件")
 		}
 	})
 }

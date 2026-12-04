@@ -1,0 +1,17 @@
+{
+  "Version": "v1.11.1",
+  "Date": "2026-12-04",
+  "Go": "go1.27.4",
+  "TopLevelTestsPassed": 89,
+  "FuzzSeedsPassed": 31,
+  "Failed": 0,
+  "Skipped": [
+    "TestFindYAMLBackupsSkipsSymlink: Windows symlink privilege unavailable"
+  ],
+  "StatementCoverage": "74.4%",
+  "GoVet": "passed",
+  "NewDLLRegression": "8 top-level tests passed, including native UI cancellation / confirmation and byte-for-byte backup / restore checks",
+  "Scope": "Temporary DLL and YAML files only; no real OPPO files, proxy configuration or Windows restart",
+  "TestResourceLevel": "asInvoker in isolated test copy; release remains requireAdministrator",
+  "Untested": "Real OPPO phone connection and restart/network effects"
+}

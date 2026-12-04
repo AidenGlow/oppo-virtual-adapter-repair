@@ -59,7 +59,7 @@ func defaultDiscoveryRoots() []searchRoot {
 		if base == "" {
 			continue
 		}
-		for _, name := range []string{"PC Connect", "OPPO PC Connect", "OPPO互联", "跨屏互联", `OPPO\PC Connect`, `OPlus\PC Connect`, `OPlus\CrossDevice`} {
+		for _, name := range []string{"Oppo Connect", "PC Connect", "OPPO PC Connect", "OPPO互联", "跨屏互联", `OPPO\PC Connect`, `OPlus\PC Connect`, `OPlus\CrossDevice`} {
 			roots = append(roots, searchRoot{filepath.Join(base, name), "dll", "常见安装目录"})
 		}
 	}

@@ -513,11 +513,17 @@ func windowBounds(owner uintptr, clientWidth, clientHeight int32, _ uint32) nati
 	x, y := info.Work.Left+(info.Work.Right-info.Work.Left-w)/2, info.Work.Top+(info.Work.Bottom-info.Work.Top-h)/2
 	return nativeRect{x, y, x + w, y + h}
 }
+func systemSmallIconSize(metric uintptr) uintptr {
+	size, _, _ := u32.NewProc("GetSystemMetrics").Call(metric)
+	return size
+}
 func registerNativeClass(name string, callback uintptr, bg uintptr) {
 	class := pstr(name)
 	inst, _, _ := getModule.Call(0)
 	cursor, _, _ := loadCursor.Call(0, 32512)
-	d := classDef{Size: uint32(unsafe.Sizeof(classDef{})), Style: 8, Proc: callback, Instance: inst, Cursor: cursor, Background: bg, ClassName: class}
+	icon, _, _ := u32.NewProc("LoadIconW").Call(inst, 1)
+	small, _, _ := u32.NewProc("LoadImageW").Call(inst, 1, 1, uintptr(systemSmallIconSize(49)), uintptr(systemSmallIconSize(50)), 0x8000)
+	d := classDef{Icon: icon, SmallIcon: small, Size: uint32(unsafe.Sizeof(classDef{})), Style: 8, Proc: callback, Instance: inst, Cursor: cursor, Background: bg, ClassName: class}
 	r, _, err := regClass.Call(uintptr(unsafe.Pointer(&d)))
 	runtime.KeepAlive(class)
 	runtime.KeepAlive(d)
