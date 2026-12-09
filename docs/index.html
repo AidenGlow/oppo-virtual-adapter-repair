@@ -51,13 +51,14 @@
       <div class="grid">
         <article><h3>Clash / Mihomo 配置</h3>
           <p><strong>使用 Clash Verge Rev 或 Clash for Windows，尤其是还要用 USB 连手机、投屏时，建议先选这个。</strong></p>
-          <p>完全退出代理客户端，在工具中选择当前上网用的 Wi-Fi 或以太网，确认修改。重新打开客户端并开启 TUN，点击“检查是否生效”。</p>
+          <p>完全退出代理客户端，在工具中选择当前上网用的 Wi-Fi 或以太网，确认修改。重新打开客户端并开启 TUN，点击“检查是否生效”，核对内核采用的网卡。</p>
+          <p>选对网卡仍断网？查看结果中这张网卡的 IPv4 转发状态。部分电脑开启转发后，代理发出的流量会再次进入 TUN。工具只读取状态。<a href="https://github.com/clash-verge-rev/clash-verge-rev/issues/8117">查看排查案例</a></p>
           <p class="note">想保留后来改过的节点和规则，可选“只撤销网卡设置”。</p>
         </article>
         <article><h3>OPPO DLL 修复</h3>
           <p><strong>想通过 OPPO 安装目录中的程序文件排查冲突时，选这个。</strong></p>
-          <p>先登录 OPPO 互联并连接手机，核对工具找到的 DLL，确认改名后重启电脑。之后 USB 连接、投屏或添加新设备可能受影响。</p>
-          <p class="note">遇到问题可选“恢复 DLL”并重启。修复或恢复时若目标文件已存在，确认后会直接覆盖，不留旧副本。</p>
+          <p>先登录 OPPO 互联并连接手机，核对工具找到的 DLL，确认改名后重启电脑。OPPO 互联可能依赖这个组件建立 USB 通信。即使手机已经配对，改名后也可能无法通过 USB 投屏或添加新设备。</p>
+          <p class="note">如果改名后 USB 连不上，先选“恢复 DLL”并重启电脑。在 TUN 关闭时确认 USB 投屏恢复，再试网卡配置。修复或恢复时若目标文件已存在，确认后会直接覆盖，不留旧副本。</p>
         </article>
       </div>
     </section>
