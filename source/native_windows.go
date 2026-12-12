@@ -35,15 +35,6 @@ const (
 	contentHeight     int32      = 524
 	mainPanelTop      int32      = 102
 	mainPanelBottom   int32      = 388
-	colorBackground              = 0x00f9f7f5
-	colorWhite                   = 0x00ffffff
-	colorInk                     = 0x00262b17
-	colorMuted                   = 0x005f6658
-	colorBlue                    = 0x0060800b
-	colorBorder                  = 0x00e7e9e3
-	colorNotice                  = 0x00f4f7f3
-	colorTabs                    = 0x00eceee9
-	colorSelected                = 0x00f1f6ea
 )
 
 type repairMode int
@@ -79,19 +70,25 @@ type uiControl struct {
 	role       int
 	mode       repairMode
 	key        string
+	placed     nativeRect // 上次布置的位置，单位为物理像素
+	clip       nativeRect
+	visible    bool
 }
 type uiView struct {
 	hwnd      uintptr
 	dpi       int32
-	fonts     [4]uintptr
+	fonts     [fontCount]uintptr
 	controls  []uiControl
 	scroll    int32
 	layingOut bool
 }
 
 var (
+	setPenColor         = g32.NewProc("SetDCPenColor")
+	roundRect           = g32.NewProc("RoundRect")
 	postMessageProc     = u32.NewProc("PostMessageW")
 	getClientRectProc   = u32.NewProc("GetClientRect")
+	setPosProc          = u32.NewProc("SetWindowPos")
 	moveWindowProc      = u32.NewProc("MoveWindow")
 	invalidateRectProc  = u32.NewProc("InvalidateRect")
 	setScrollInfoProc   = u32.NewProc("SetScrollInfo")
@@ -143,18 +140,22 @@ func (v *uiView) init(h uintptr) {
 }
 func (v *uiView) makeFonts() {
 	old := v.fonts
-	face := pstr("Microsoft YaHei UI")
-	for i, size := range []int32{15, 13, 22, 16} {
+	for i, size := range fontSizes {
+		family := "Microsoft YaHei UI"
 		weight := uintptr(400)
-		if i >= 2 {
+		if i >= 2 && i <= fontCaption {
 			weight = 600
 		}
+		if i >= fontSymbol {
+			family = "Segoe MDL2 Assets"
+		}
+		face := pstr(family)
 		height := -scale(size, v.dpi)
 		v.fonts[i], _, _ = createFont.Call(uintptr(int64(height)), 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(face)))
+		runtime.KeepAlive(face)
 	}
-	runtime.KeepAlive(face)
 	for _, c := range v.controls {
-		sendMessage.Call(c.hwnd, wmFont, v.fonts[c.role], 1)
+		v.setMetrics(c)
 	}
 	for _, f := range old {
 		if f != 0 {
@@ -175,7 +176,18 @@ func (v *uiView) add(class, title string, x, y, w, h int32, style uint32, id uin
 	if hwnd == 0 {
 		panic("无法创建界面控件")
 	}
-	v.controls = append(v.controls, uiControl{hwnd, x, y, w, h, role, mode, key})
+	if class == "EDIT" && style&wScroll != 0 {
+		skinControl(hwnd, skinText)
+	}
+	if class == "LISTBOX" {
+		skinControl(hwnd, skinList)
+	}
+	if class == "BUTTON" && style&15 == bsOwnerDraw {
+		skinControl(hwnd, skinButton)
+	}
+	c := uiControl{hwnd: hwnd, x: x, y: y, w: w, h: h, role: role, mode: mode, key: key, visible: true}
+	v.controls = append(v.controls, c)
+	v.setMetrics(c)
 	return hwnd
 }
 func (v *uiView) size() (int32, int32) {
@@ -183,21 +195,44 @@ func (v *uiView) size() (int32, int32) {
 	getClientRectProc.Call(v.hwnd, uintptr(unsafe.Pointer(&r)))
 	return r.Right * 96 / v.dpi, r.Bottom * 96 / v.dpi
 }
-func (v *uiView) place(c uiControl, x, y, w, h int32) {
-	combo := c.key == "dllChoice" || c.key == "proxyChoice" || c.key == "forwardChoice"
-	if combo {
-		h = 220
-	}
+
+// 字体、行高和下拉宽度仅在创建控件或 DPI 变化时设置。
+func (v *uiView) setMetrics(c uiControl) {
+	sendMessage.Call(c.hwnd, wmFont, v.fonts[c.role], 0)
 	if c.key == "list" {
 		sendMessage.Call(c.hwnd, 0x01a0, 0, uintptr(scale(48, v.dpi)))
 	}
-	moveWindowProc.Call(c.hwnd, uintptr(int64(scale(x, v.dpi))), uintptr(int64(scale(y, v.dpi))), uintptr(scale(w, v.dpi)), uintptr(scale(h, v.dpi)), 1)
-	sendMessage.Call(c.hwnd, wmFont, v.fonts[c.role], 0)
-	if combo {
+	if c.isCombo() {
 		sendMessage.Call(c.hwnd, 0x0153, ^uintptr(0), uintptr(scale(28, v.dpi)))
 		sendMessage.Call(c.hwnd, 0x0153, 0, uintptr(scale(32, v.dpi)))
 		sendMessage.Call(c.hwnd, 0x0160, uintptr(scale(680, v.dpi)), 0)
 	}
+}
+func (c *uiControl) isCombo() bool {
+	return c.key == "dllChoice" || c.key == "proxyChoice" || c.key == "forwardChoice"
+}
+func (v *uiView) place(c *uiControl, x, y, w, h int32) {
+	if c.isCombo() {
+		h = 220
+	}
+	bounds := nativeRect{scale(x, v.dpi), scale(y, v.dpi), scale(w, v.dpi), scale(h, v.dpi)}
+	if c.placed == bounds {
+		return
+	}
+	c.placed = bounds
+	// 交给消息队列合并绘制，避免每移动一个控件就同步刷新。
+	setPosProc.Call(c.hwnd, 0, uintptr(bounds.Left), uintptr(bounds.Top), uintptr(bounds.Right), uintptr(bounds.Bottom), 0x14)
+}
+func (c *uiControl) show(on bool) {
+	if on == c.visible {
+		return
+	}
+	c.visible = on
+	cmd := uintptr(0)
+	if on {
+		cmd = 5
+	}
+	showWindow.Call(c.hwnd, cmd)
 }
 func (v *uiView) layoutMain() {
 	if v.hwnd == 0 || v.layingOut {
@@ -223,7 +258,8 @@ func (v *uiView) layoutMain() {
 	if extraHeight < 0 {
 		extraHeight = 0
 	}
-	for _, c := range v.controls {
+	for i := range v.controls {
+		c := &v.controls[i]
 		x, y, cw, ch := c.x, c.y, c.w, c.h
 		if x < 0 {
 			x = w + x
@@ -231,14 +267,20 @@ func (v *uiView) layoutMain() {
 		if cw < 0 {
 			cw = w + cw - x
 		}
-		if c.key == "choiceDLL" || c.key == "choiceYAML" || c.key == "choiceForward" {
-			cw = (w - 48) / 3
-			switch c.key {
-			case "choiceYAML":
-				x = 24 + cw
-			case "choiceForward":
-				x = 28 + 2*cw
+		if index := modeIndex(c.key); index >= 0 {
+			if currentMode == modeNone {
+				inset, offset := homeLayout(w, h)
+				x, y, cw, ch = inset, 144+offset+index*108, w-2*inset, 96
+			} else {
+				cw = (w - 48) / 3
+				x = 20 + index*(cw+4)
 			}
+		}
+		if c.mode == modeNone {
+			inset, offset := homeLayout(w, h)
+			x += inset - 24
+			y += offset
+			cw -= 2 * (inset - 24)
 		}
 		if len(c.key) == 11 && c.key[:10] == "yamlAction" {
 			cw = (w - 88) / 4
@@ -247,35 +289,48 @@ func (v *uiView) layoutMain() {
 		if c.key == "result" {
 			ch += extraHeight
 		}
-		if c.key == "footer" {
+		if c.key == "footer" || c.key == "footerVersion" {
 			y += extraHeight
+			if currentMode == modeNone {
+				inset, offset := homeLayout(w, h)
+				y = 482 + offset
+				if c.key == "footer" {
+					x += inset - 24
+					cw -= 2 * (inset - 24)
+				} else {
+					x -= inset - 24
+				}
+			}
 		}
-		fixed := isChromeControl(c)
+		fixed := isChromeControl(*c)
 		if !fixed {
 			y -= v.scroll
 		}
-		v.place(c, x, y, cw, ch)
-		if !fixed {
-			clipTop := captionHeight - y
-			if clipTop < 0 {
-				clipTop = 0
-			}
-			if clipTop > 0 {
-				region, _, _ := g32.NewProc("CreateRectRgn").Call(0, uintptr(scale(clipTop, v.dpi)), uintptr(scale(cw, v.dpi)), uintptr(scale(ch, v.dpi)))
-				if ok, _, _ := u32.NewProc("SetWindowRgn").Call(c.hwnd, region, 1); ok == 0 {
-					deleteObject.Call(region)
-				}
-			} else {
-				u32.NewProc("SetWindowRgn").Call(c.hwnd, 0, 1)
-			}
-		}
 		visible := c.mode == modeAny || c.mode == currentMode
-		visible = visible && (fixed || y+ch > captionHeight)
-		show := uintptr(0)
-		if visible {
-			show = 5
+		if currentMode == modeNone && (c.key == "result" || c.key == "resultTitle" || c.key == "chromeBack") {
+			visible = false
 		}
-		showWindow.Call(c.hwnd, show)
+		if !visible || (!fixed && y+ch <= captionHeight) {
+			c.show(false)
+			continue
+		}
+		v.place(c, x, y, cw, ch)
+		var clip nativeRect
+		if !fixed && y < captionHeight {
+			clip = nativeRect{0, scale(captionHeight-y, v.dpi), scale(cw, v.dpi), scale(ch, v.dpi)}
+		}
+		if c.clip != clip {
+			var region uintptr
+			if clip.Top > 0 {
+				region, _, _ = g32.NewProc("CreateRectRgn").Call(0, uintptr(clip.Top), uintptr(clip.Right), uintptr(clip.Bottom))
+			}
+			if ok, _, _ := u32.NewProc("SetWindowRgn").Call(c.hwnd, region, 1); ok != 0 {
+				c.clip = clip
+			} else if region != 0 {
+				deleteObject.Call(region)
+			}
+		}
+		c.show(true)
 	}
 	invalidateRectProc.Call(v.hwnd, 0, 1)
 }
@@ -292,7 +347,8 @@ func (v *uiView) layoutChooser() {
 	if listHeight < 30 {
 		listHeight = 30
 	}
-	for _, c := range v.controls {
+	for i := range v.controls {
+		c := &v.controls[i]
 		x, y, cw, ch := c.x, c.y, c.w, c.h
 		if x < 0 {
 			x = w + x
@@ -324,20 +380,26 @@ func (v *uiView) layoutChooser() {
 	invalidateRectProc.Call(v.hwnd, 0, 1)
 }
 func controlColors(dc, control uintptr) uintptr {
-	color := uintptr(colorWhite)
-	ink := uintptr(colorInk)
+	color := uintptr(ui.surface)
+	ink := uintptr(ui.ink)
+find:
 	for _, view := range []*uiView{&mainView, &chooserView, &backupView} {
 		for _, c := range view.controls {
 			if c.hwnd == control {
-				if view == &mainView && (c.y < mainPanelTop || c.y >= mainPanelBottom) && c.key != "result" && c.key != "resultTitle" {
-					color = colorBackground
+				if view == &mainView && (c.mode == modeNone || isChromeControl(c) || c.key == "footer" || c.key == "footerVersion") {
+					color = ui.canvas
+				}
+
+				if c.role == 1 {
+					ink = ui.muted
 				}
 				if c.key == "notice" {
-					color = colorNotice
+					color, ink = noticePalette()
 				}
-				if c.role == 1 {
-					ink = colorMuted
+				if view != &mainView && c.key != "list" && c.key != "details" {
+					color = ui.canvas
 				}
+				break find
 			}
 		}
 	}
@@ -352,7 +414,7 @@ func minimumWindowSize(h uintptr, l unsafe.Pointer, isChooser bool) {
 	style, _, _ := u32.NewProc("GetWindowLongPtrW").Call(h, ^uintptr(15))
 	height := int32(240)
 	if isChooser {
-		height = 340
+		height = 380
 	}
 	r := windowBounds(h, 600, height, uint32(style))
 	info := (*minMaxData)(l)
@@ -365,15 +427,21 @@ func minimumWindowSize(h uintptr, l unsafe.Pointer, isChooser bool) {
 	}
 }
 func rounded(dc uintptr, r nativeRect, fill, border uintptr, dpi int32) {
-	brush, _, _ := g32.NewProc("CreateSolidBrush").Call(fill)
-	pen, _, _ := g32.NewProc("CreatePen").Call(0, uintptr(scale(1, dpi)), border)
+	roundBox(dc, r, fill, border, dpi, 4)
+}
+func roundBox(dc uintptr, r nativeRect, fill, border uintptr, dpi, radius int32) {
+	// 使用 DC 自带的画笔和画刷，描边固定为一个物理像素。
+	brush, _, _ := getStockObjectProc.Call(18)
+	pen, _, _ := getStockObjectProc.Call(19)
+	oldFill, _, _ := setDCBrushColorProc.Call(dc, fill)
+	oldLine, _, _ := setPenColor.Call(dc, border)
 	oldBrush, _, _ := selectObjectProc.Call(dc, brush)
 	oldPen, _, _ := selectObjectProc.Call(dc, pen)
-	g32.NewProc("RoundRect").Call(dc, uintptr(int64(r.Left)), uintptr(int64(r.Top)), uintptr(int64(r.Right)), uintptr(int64(r.Bottom)), uintptr(scale(12, dpi)), uintptr(scale(12, dpi)))
+	roundRect.Call(dc, uintptr(int64(r.Left)), uintptr(int64(r.Top)), uintptr(int64(r.Right)), uintptr(int64(r.Bottom)), uintptr(scale(2*radius, dpi)), uintptr(scale(2*radius, dpi)))
 	selectObjectProc.Call(dc, oldBrush)
 	selectObjectProc.Call(dc, oldPen)
-	deleteObject.Call(brush)
-	deleteObject.Call(pen)
+	setDCBrushColorProc.Call(dc, oldFill)
+	setPenColor.Call(dc, oldLine)
 }
 func drawLabel(dc uintptr, s string, r nativeRect, color, font uintptr, flags uintptr) {
 	p := pstr(s)
@@ -390,70 +458,27 @@ func drawButton(l unsafe.Pointer) uintptr {
 		return drawChrome(l)
 	}
 	view := &mainView
-	if d.Window == nicConfirmButton || d.Window == nicRefreshButton || d.Window == nicCancelButton {
+	parent, _, _ := u32.NewProc("GetParent").Call(d.Window)
+	if parent == chooser && chooser != 0 {
 		view = &chooserView
 	}
-	if parent, _, _ := u32.NewProc("GetParent").Call(d.Window); parent == backupWindow && backupWindow != 0 {
+	if parent == backupWindow && backupWindow != 0 {
 		view = &backupView
 	}
-	fill, border, ink := uintptr(colorWhite), uintptr(colorBorder), uintptr(colorInk)
-	isChoice := d.ID == chooseDLLMode || d.ID == chooseYAMLMode || d.ID == chooseForwardMode
-	chosen := (d.ID == chooseDLLMode && currentMode == modeDLL) || (d.ID == chooseYAMLMode && currentMode == modeYAML) || (d.ID == chooseForwardMode && currentMode == modeForward)
-	primary := d.ID == disableForwardID || d.ID == renameDll || d.ID == openChooser || d.ID == chooseConfirm || d.ID == backupConfirmID
-	if isChoice {
-		fill, border, ink = colorTabs, colorTabs, colorMuted
-	}
-	if chosen {
-		fill = colorBlue
-		border = colorBlue
-		ink = colorWhite
-	}
-	if primary {
-		fill = colorBlue
-		border = colorBlue
-		ink = colorWhite
-	}
-	if d.State&4 != 0 {
-		fill = colorBorder
-		border = colorBorder
-		ink = colorMuted
-	}
-	if d.State&1 != 0 {
-		fill = 0x0049600a
-		ink = colorWhite
-	}
-	background := uintptr(colorWhite)
-	if isChoice {
-		background = colorTabs
-	} else if d.ID == helpID {
-		background = colorBackground
-	}
-	setDCBrushColorProc.Call(d.DC, background)
-	brush, _, _ := getStockObjectProc.Call(18)
-	u32.NewProc("FillRect").Call(d.DC, uintptr(unsafe.Pointer(&d.Rect)), brush)
-	rounded(d.DC, d.Rect, fill, border, view.dpi)
-	buf := make([]uint16, 512)
-	u32.NewProc("GetWindowTextW").Call(d.Window, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-	title := syscall.UTF16ToString(buf)
-	r := d.Rect
-	if isChoice {
-		drawLabel(d.DC, title, r, ink, view.fonts[3], 0x25)
+	if d.ID >= chooseDLLMode && d.ID <= chooseForwardMode {
+		drawModeOption(d, int(d.ID-chooseDLLMode))
 	} else {
-		drawLabel(d.DC, title, r, ink, view.fonts[0], 0x25)
+		var buf [96]uint16
+		u32.NewProc("GetWindowTextW").Call(d.Window, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+		drawAction(d, view, syscall.UTF16ToString(buf[:]))
 	}
-	if d.State&0x10 != 0 {
-		r = d.Rect
-		r.Left += 4
-		r.Top += 4
-		r.Right -= 4
-		r.Bottom -= 4
-		u32.NewProc("DrawFocusRect").Call(d.DC, uintptr(unsafe.Pointer(&r)))
-	}
+	drawFocus(d, view.dpi)
 	return 1
 }
 func paintMain(h uintptr) {
 	var p paintData
 	dc, _, _ := u32.NewProc("BeginPaint").Call(h, uintptr(unsafe.Pointer(&p)))
+	fillRect(dc, p.Rect, ui.canvas)
 	w, clientHeight := mainView.size()
 	dpi := mainView.dpi
 	box := func(x, y, right, bottom int32) nativeRect {
@@ -461,21 +486,28 @@ func paintMain(h uintptr) {
 	}
 	saved, _, _ := g32.NewProc("SaveDC").Call(dc)
 	g32.NewProc("IntersectClipRect").Call(dc, 0, uintptr(scale(captionHeight, dpi)), uintptr(scale(w, dpi)), uintptr(scale(clientHeight, dpi)))
-	rounded(dc, box(16, 52, w-16, 90), colorTabs, colorTabs, dpi)
-	rounded(dc, box(16, mainPanelTop, w-16, mainPanelBottom), colorWhite, colorBorder, dpi)
-	if currentMode != modeNone {
-		rounded(dc, box(32, 274, w-32, 328), colorNotice, colorNotice, dpi)
+	extra := max(clientHeight-contentHeight, 0)
+	footerY, footerX := 494+extra, int32(23)
+	if currentMode == modeNone {
+		inset, offset := homeLayout(w, clientHeight)
+		footerX, footerY = inset, 482+offset
+		drawConnection(dc, box(w-inset-130, 52+offset, w-inset, 131+offset), dpi)
+	} else {
+		roundBox(dc, box(16, 50, w-16, 94), ui.tabs, ui.tabs, dpi, 8)
+		roundBox(dc, box(16, mainPanelTop, w-16, mainPanelBottom), ui.surface, ui.border, dpi, 8)
+		fill, ink := noticePalette()
+		roundBox(dc, box(32, 274, w-32, 328), fill, fill, dpi, 6)
+		icon := "\uE7BA"
+		if currentMode == modeYAML {
+			icon = "\uE946"
+		}
+		drawLabel(dc, icon, box(40, 281, 63, 302), ink, mainView.fonts[fontSymbol], centerText)
+		roundBox(dc, box(16, 396, w-16, 480+extra), ui.surface, ui.border, dpi, 8)
+		drawLabel(dc, "\uE9D5", box(31, 405, 49, 427), ui.accent, mainView.fonts[fontSymbol], centerText)
 	}
-	extra := clientHeight - contentHeight
-	if extra < 0 {
-		extra = 0
-	}
-	rounded(dc, box(16, 396, w-16, 480+extra), colorWhite, colorBorder, dpi)
+	drawLabel(dc, "\uE72E", box(footerX, footerY, footerX+16, footerY+21), ui.muted, mainView.fonts[fontTiny], centerText)
 	g32.NewProc("RestoreDC").Call(dc, saved)
-	fillRect(dc, nativeRect{0, 0, scale(w, dpi), scale(captionHeight, dpi)}, colorBackground)
-	logo := nativeRect{scale(16, dpi), scale(9, dpi), scale(40, dpi), scale(33, dpi)}
-	rounded(dc, logo, colorBlue, colorBlue, dpi)
-	drawLabel(dc, "↔", logo, colorWhite, mainView.fonts[0], 0x25)
+	paintHeader(dc, &mainView, w)
 	u32.NewProc("EndPaint").Call(h, uintptr(unsafe.Pointer(&p)))
 }
 func enable(h uintptr, on bool) {
@@ -485,10 +517,28 @@ func enable(h uintptr, on bool) {
 	}
 	enableWindow.Call(h, value)
 }
+
+// Win32 LPARAM 是机器字。坐标、控件高度、标志等必须一直保持整数类型，
+// 否则 Go 扩栈时会把它们当成非法指针。仅在约定传递结构体的消息分支
+// 内按指针读取，且不在回调返回后保留 Windows 提供的地址。
+func structParam(raw uintptr) unsafe.Pointer {
+	return *(*unsafe.Pointer)(unsafe.Pointer(&raw))
+}
+
 func handleDPI(view *uiView, w uintptr, l unsafe.Pointer) {
-	view.dpi = int32(w & 0xffff)
-	view.makeFonts()
-	r := (*nativeRect)(l)
+	dpi := int32(w & 0xffff)
+	if dpi == 0 || view.hwnd == 0 || l == nil {
+		return
+	}
+	// 先复制建议矩形，再给子控件发送会触发嵌套回调的字体及行高消息。
+	r := *(*nativeRect)(l)
+	if r.Right <= r.Left || r.Bottom <= r.Top {
+		return
+	}
+	if view.dpi != dpi {
+		view.dpi = dpi
+		view.makeFonts()
+	}
 	u32.NewProc("SetWindowPos").Call(view.hwnd, 0, uintptr(int64(r.Left)), uintptr(int64(r.Top)), uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 0x14)
 }
 func windowBounds(owner uintptr, clientWidth, clientHeight int32, _ uint32) nativeRect {

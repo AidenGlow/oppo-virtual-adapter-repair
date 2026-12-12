@@ -142,7 +142,6 @@ var (
 	showAllAdapters                                           bool
 	renameButton, restoreDLLButton, openChooserButton         uintptr
 	mainCallback, chooserProc                                 uintptr
-	backgroundBrush                                           uintptr
 	mainView, chooserView                                     uiView
 	currentMode                                               repairMode
 	dllPath, yamlPath                                         string
@@ -161,45 +160,46 @@ func mainUI() {
 	a := func(class, title string, x, y, w, h int32, style uint32, id uintptr, role int, mode repairMode, key string) uintptr {
 		return mainView.add(class, title, x, y, w, h, style, id, role, mode, key)
 	}
-	a("BUTTON", "帮助", -188, 7, 60, 28, bsOwnerDraw|wTab, helpID, 1, modeAny, "chromeHelp")
-	a("BUTTON", "OPPO DLL 修复", 20, 56, 0, 30, bsOwnerDraw|wTab, chooseDLLMode, 3, modeAny, "choiceDLL")
-	a("BUTTON", "Clash / Mihomo 配置", 0, 56, 0, 30, bsOwnerDraw|wTab, chooseYAMLMode, 3, modeAny, "choiceYAML")
-	a("BUTTON", "IPv4 转发修复", 0, 56, 0, 30, bsOwnerDraw|wTab, chooseForwardMode, 3, modeAny, "choiceForward")
-	a("STATIC", "选择一种方式开始", 32, 156, -32, 28, 0, 0, 3, modeNone, "")
-	a("STATIC", "DLL 修复：处理 OPPO 程序文件，可能影响 USB 投屏。\r\n网卡配置：指定代理使用的 Wi-Fi 或以太网。\r\nIPv4 转发修复：选对网卡仍断网时，检测并尝试临时关闭转发。", 32, 196, -32, 74, 0, 0, 0, modeNone, "")
-	a("STATIC", "三种方式独立使用。检测只读，修改或恢复前都会请你确认。", 32, 286, -32, 38, 0, 0, 1, modeNone, "")
+	a("BUTTON", "帮助", -191, 5, 60, 32, bsOwnerDraw|wTab, helpID, 1, modeAny, "chromeHelp")
+	a("BUTTON", "返回首页", 8, 4, 36, 34, bsOwnerDraw|wTab, homeID, 1, modeAny, "chromeBack")
+	a("STATIC", "选择修复方式", 24, 61, -180, 38, 0, 0, 2, modeNone, "homeTitle")
+	a("STATIC", "安装 OPPO 互联后，打开 TUN 就断网？请按使用场景选择。", 25, 104, -158, 24, 0, 0, 1, modeNone, "homeSubtitle")
+	for i, item := range modeOptions {
+		a("BUTTON", item.title, 20, 54, 0, 36, bsOwnerDraw|wTab, chooseDLLMode+uintptr(i), 3, modeAny, item.key)
+	}
 
-	a("STATIC", "修复 OPPO 程序文件", 32, 116, -32, 25, 0, 0, 3, modeDLL, "")
-	a("STATIC", "先登录并连接手机；修复与恢复后都需要重启电脑。", 32, 145, -32, 20, 0, 0, 1, modeDLL, "")
-	a("STATIC", "OPPO 安装文件 · 请核对实际安装目录", 32, 172, -32, 20, 0, 0, 1, modeDLL, "")
+	a("STATIC", "修复 OPPO 程序文件", 32, 114, -32, 28, 0, 0, fontSection, modeDLL, "")
+	a("STATIC", "先登录 OPPO 互联并连接手机。修复或恢复后需要重启电脑。", 32, 145, -32, 20, 0, 0, 1, modeDLL, "")
+	a("STATIC", "安装目录中的 wintun.dll", 32, 172, -32, 20, 0, 0, 1, modeDLL, "")
 	dllText = a("COMBOBOX", "", 32, 196, -220, 32, 3|0x10|0x200|0x00200000|wTab, dllChoiceID, 0, modeDLL, "dllChoice")
 	dllFindButton = a("BUTTON", "重新查找", -212, 196, 82, 32, bsOwnerDraw|wTab, findDLL, 0, modeDLL, "")
 	a("BUTTON", "手动选择", -122, 196, 90, 32, bsOwnerDraw|wTab, selectDll, 0, modeDLL, "")
 	checkBox = a("BUTTON", "我已登录并连接手机，且已核对文件属于 OPPO 互联", 32, 236, -32, 32, bsAutoCheckbox|0x2000|wTab, checkDLLReady, 0, modeDLL, "")
-	a("STATIC", "依赖 USB 连接或投屏？建议先试 Clash / Mihomo 配置。\r\n如遇问题可点击恢复；请保留已改名 DLL。", 44, 281, -44, 40, 0, 0, 1, modeDLL, "notice")
+	a("STATIC", "修改 DLL 可能导致 USB 连接或投屏失效。依赖 USB 时先试网卡配置。\r\n如遇问题可点击恢复。请保留改名后的 DLL。", 70, 281, -44, 40, 0, 0, 1, modeDLL, "notice")
 	renameButton = a("BUTTON", "修复 DLL", 32, 340, 180, 36, bsOwnerDraw|wTab, renameDll, 0, modeDLL, "")
 	restoreDLLButton = a("BUTTON", "恢复 DLL", 224, 340, 128, 36, bsOwnerDraw|wTab, restoreDll, 0, modeDLL, "")
 
-	a("STATIC", "指定 TUN 联网网卡", 32, 116, -32, 25, 0, 0, 3, modeYAML, "")
+	a("STATIC", "指定 TUN 联网网卡", 32, 114, -32, 28, 0, 0, fontSection, modeYAML, "")
 	a("STATIC", "支持修改软件", 32, 145, 96, 24, 0, 0, 1, modeYAML, "")
 	a("STATIC", "", 136, 143, 24, 24, 0x000d, softwareRevIcon, 1, modeYAML, "")
 	a("STATIC", "Clash Verge Rev", 168, 145, 160, 24, 0, 0, 1, modeYAML, "")
 	a("STATIC", "", 340, 143, 24, 24, 0x000d, softwareCFWIcon, 1, modeYAML, "")
 	a("STATIC", "Clash for Windows", 372, 145, -32, 24, 0, 0, 1, modeYAML, "")
-	a("STATIC", "先完全退出代理软件；选择网卡并修复后重新打开。", 32, 172, -32, 20, 0, 0, 1, modeYAML, "")
+	a("STATIC", "请先完全退出客户端，修复后再重新打开。", 32, 172, -32, 20, 0, 0, 1, modeYAML, "")
 	yamlText = a("COMBOBOX", "", 32, 196, -220, 32, 3|0x10|0x200|0x00200000|wTab, proxyChoiceID, 0, modeYAML, "proxyChoice")
 	proxyFindButton = a("BUTTON", "重新识别", -212, 196, 82, 32, bsOwnerDraw|wTab, findProxy, 0, modeYAML, "")
 	a("BUTTON", "手动指定", -122, 196, 90, 32, bsOwnerDraw|wTab, selectYaml, 0, modeYAML, "")
 	summaryText = a("STATIC", "识别配置后，手动选择实际联网的 Wi-Fi 或以太网。", 32, 236, -32, 32, 0, 0, 1, modeYAML, "")
-	a("STATIC", "可能遇到：选错网卡后断网，或订阅 / 脚本覆盖设置。\r\n如遇问题可点击恢复；请保留 .bak 备份及旁边的撤销记录。", 44, 281, -44, 40, 0, 0, 1, modeYAML, "notice")
+	a("STATIC", "选错网卡可能导致断网，更新订阅或运行脚本也可能覆盖设置。\r\n如遇问题可点击恢复。请保留 .bak 备份及同目录的撤销记录。", 70, 281, -44, 40, 0, 0, 1, modeYAML, "notice")
 	openChooserButton = a("BUTTON", "扫描并选择网卡", 32, 340, 132, 36, bsOwnerDraw|wTab, openChooser, 1, modeYAML, "yamlAction0")
 	undoNetworkButton = a("BUTTON", "只撤销网卡设置", 172, 340, 132, 36, bsOwnerDraw|wTab, undoNetwork, 1, modeYAML, "yamlAction1")
 	a("BUTTON", "恢复 YAML 备份", 312, 340, 132, 36, bsOwnerDraw|wTab, restoreYAML, 1, modeYAML, "yamlAction2")
 	checkEffectiveButton = a("BUTTON", "检查是否生效", 452, 340, 132, 36, bsOwnerDraw|wTab, checkEffective, 1, modeYAML, "yamlAction3")
 	addForwardControls()
-	a("STATIC", "执行结果", 32, 406, -32, 20, 0, 0, 1, modeAny, "resultTitle")
-	statusText = a("EDIT", "就绪。请选择上方的一种修复方式。", 32, 431, -32, 40, esReadonly|esMultiline|esAutoVScroll|wScroll, 0, 0, modeAny, "result")
-	a("STATIC", "非官方工具 · 修改文件或转发设置前需确认", 16, 496, -16, 22, 0, 0, 1, modeAny, "footer")
+	a("STATIC", "执行结果", 54, 405, -32, 22, 0, 0, fontCaption, modeAny, "resultTitle")
+	statusText = a("EDIT", "请选择修复方式。", 32, 431, -32, 42, esReadonly|esMultiline|esAutoVScroll|wScroll|wTab, 0, 1, modeAny, "result")
+	a("STATIC", "检测只读，修改或恢复前会请你确认。", 46, 494, -180, 22, 0, 0, 1, modeAny, "footer")
+	a("STATIC", "非官方工具  ·  "+appVersion, -180, 494, -24, 22, 2, 0, 1, modeAny, "footerVersion")
 	skinControl(dllText, skinCombo)
 	skinControl(yamlText, skinCombo)
 	skinControl(checkBox, skinCheckbox)
@@ -219,26 +219,39 @@ func refreshMainActions() {
 	enable(undoNetworkButton, currentMode == modeYAML && yamlPath != "")
 }
 func setRepairMode(mode repairMode) {
-	if forwardWriting() || (mode != modeDLL && mode != modeYAML && mode != modeForward) {
+	if forwardWriting() || (mode != modeNone && mode != modeDLL && mode != modeYAML && mode != modeForward) {
 		return
 	}
 	if currentMode != mode {
+		mainView.scroll = 0
 		if currentMode == modeForward {
 			stopForwardCheck()
-			text(statusText, "请核对当前修复方式及目标。")
 		}
 		stopEffectivenessCheck()
 		stopPathSearch()
+		// 切换后不显示其他方式的结果，也不沿用此前的确认。
+		if mode == modeDLL && dllPath != "" {
+			text(statusText, "请核对 OPPO 安装文件。\r\n"+dllPath)
+		} else if mode == modeYAML && yamlPath != "" {
+			text(statusText, "请核对客户端配置。\r\n"+yamlPath)
+		} else {
+			text(statusText, "请核对当前修复方式及目标。")
+		}
 		sendMessage.Call(checkBox, 0x00f1, 0, 0)
 	}
 	currentMode = mode
 	mainView.layoutMain()
 	for _, c := range mainView.controls {
-		if c.key == "choiceDLL" || c.key == "choiceYAML" || c.key == "choiceForward" {
+		if modeIndex(c.key) >= 0 {
 			invalidateRectProc.Call(c.hwnd, 0, 1)
 		}
 	}
 	refreshMainActions()
+	if mode == modeNone {
+		first, _, _ := u32.NewProc("GetDlgItem").Call(win, chooseDLLMode)
+		setFocusProc.Call(first)
+		return
+	}
 	if mode == modeForward {
 		if activeForward == nil && len(forwardCards) == 0 {
 			fillComboChoices(forwardChoice, "请先检测转发状态", nil)
@@ -341,6 +354,10 @@ func mainCommand(id uintptr) {
 	if chromeCommand(win, id) {
 		return
 	}
+	if id == homeID {
+		setRepairMode(modeNone)
+		return
+	}
 	if id == chooseForwardMode {
 		setRepairMode(modeForward)
 		return
@@ -417,7 +434,7 @@ func mainCommand(id uintptr) {
 		alert("使用帮助", "三种修复方式独立使用，按需选择。\n\nIPv4 转发：检测后选择正在上网的物理网卡。只有转发已开启时才能临时关闭，可能影响热点和网络共享。需要撤销时重新检测，选择同一网卡，点击“恢复原始设置”。重启 Windows 后记录失效。\n\nDLL：选择方式后自动查找 OPPO 文件；多处结果时选择真实安装目录，找不到可手动选择。必须先登录 OPPO 互联并保持手机连接，勾选前提后修复。修复与恢复都需要重启电脑。\n\n网卡配置：选择 Clash Verge Rev 或 Clash for Windows，工具自动定位配置，不需要自行找 YAML。先完全退出所选代理软件，再扫描并手动选择联网网卡。最终确认后才备份修改，完成后重新打开客户端。CFW 须先在 Profiles 启用配置，订阅刷新可能重置修改。默认只显示已连接物理网卡，可点‘显示全部’；修复并重开客户端后可点‘检查是否生效’。\n\n撤销：‘只撤销网卡设置’保留当前节点和规则，需要原 .bak 及旁边的 .oppo-repair.json；‘恢复 YAML 备份’会还原整份配置。均需先退出客户端并最终确认。文件占用失败时会尝试显示相关程序和 PID，请保存工作后正常退出。\n\n不会修改系统 DNS、路由或网卡驱动。", info)
 	}
 }
-func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
+func mainProc(h uintptr, m uint32, w, l uintptr) uintptr {
 	if r, handled := frameMessage(&mainView, h, m, w, l); handled {
 		return r
 	}
@@ -468,15 +485,16 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		paintMain(h)
 		return 0
 	case wmDrawItem:
-		if (*drawItemData)(l).Type == 3 {
-			return drawComboItem(l)
+		data := structParam(l)
+		if (*drawItemData)(data).Type == 3 {
+			return drawComboItem(data)
 		}
-		if (*drawItemData)(l).Type == 5 {
-			return drawSoftwareIcon(l)
+		if (*drawItemData)(data).Type == 5 {
+			return drawSoftwareIcon(data)
 		}
-		return drawButton(l)
+		return drawButton(data)
 	case wmMeasureItem:
-		d := (*measureItemData)(l)
+		d := (*measureItemData)(structParam(l))
 		if d.ID == dllChoiceID || d.ID == proxyChoiceID || d.ID == forwardChoiceID {
 			dpi := mainView.dpi
 			if dpi <= 0 {
@@ -486,10 +504,10 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 			return 1
 		}
 	case wmGetMinMaxInfo:
-		minimumWindowSize(h, l, false)
+		minimumWindowSize(h, structParam(l), false)
 		return 0
 	case wmCtlColorStatic, wmCtlColorEdit, wmCtlColorButton:
-		return controlColors(w, uintptr(l))
+		return controlColors(w, l)
 	case wmVScroll:
 		switch w & 0xffff {
 		case 0:
@@ -516,7 +534,7 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		mainView.layoutMain()
 		return 0
 	case wmDPIChanged:
-		handleDPI(&mainView, w, l)
+		handleDPI(&mainView, w, structParam(l))
 		mainView.layoutMain()
 		return 0
 	case wmDestroy:
@@ -530,7 +548,7 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		}
 		return 0
 	}
-	r, _, _ := defaultProc.Call(h, uintptr(m), w, uintptr(l))
+	r, _, _ := defaultProc.Call(h, uintptr(m), w, l)
 	return r
 }
 func nicUI() {
@@ -539,13 +557,13 @@ func nicUI() {
 	a := func(class, title string, x, y, w, h int32, style uint32, id uintptr, role int, key string) uintptr {
 		return chooserView.add(class, title, x, y, w, h, style, id, role, modeAny, key)
 	}
-	a("STATIC", "优先显示已连接物理网卡，仍需手动选择。", 24, 56, -176, 24, 0, 0, 1, "")
+	a("STATIC", "选择正在上网的 Wi-Fi 或以太网", 24, 54, -176, 28, 0, 0, 3, "")
 	nicShowAllButton = a("BUTTON", "显示全部", -164, 52, 140, 32, bsOwnerDraw|wTab, chooseShowAll, 0, "")
 	showAllAdapters = false
 	allAdapters = nil
-	nicList = a("LISTBOX", "", 24, 92, -24, 100, wBorder|wScroll|wTab|lbNotify|0x10|0x40|0x100, chooseListID, 0, "list")
-	nicInfo = a("EDIT", "尚未选择网卡。", 24, 0, -24, 88, esReadonly|esMultiline|wBorder|wScroll|wTab, 0, 0, "details")
-	a("STATIC", "通常选 Wi-Fi / 以太网硬件网卡；默认路由仅作参考。", 24, 0, -24, 23, 0, 0, 1, "hint")
+	nicList = a("LISTBOX", "", 24, 92, -24, 100, wScroll|wTab|lbNotify|0x10|0x40|0x100, chooseListID, 0, "list")
+	nicInfo = a("EDIT", "尚未选择网卡。", 24, 0, -24, 88, esReadonly|esMultiline|wScroll|wTab, 0, 1, "details")
+	a("STATIC", "优先显示已连接的物理网卡。默认路由仅供参考，请手动选择。", 24, 0, -24, 23, 0, 0, 1, "hint")
 	nicStatus = a("STATIC", "等待扫描…", 24, 0, -24, 25, 0, 0, 1, "status")
 	nicRefreshButton = a("BUTTON", "重新扫描", 24, 0, 122, 34, bsOwnerDraw|wTab, chooseRefresh, 0, "refresh")
 	nicConfirmButton = a("BUTTON", "选定并进入最终确认", 0, 0, 192, 34, bsOwnerDraw|wTab, chooseConfirm, 0, "confirm")
@@ -621,6 +639,7 @@ func finishNICScan(token uintptr) {
 }
 func fillNICList() {
 	adapters = visibleAdapters(allAdapters, showAllAdapters)
+	defer batchListUpdates(nicList)()
 	sendMessage.Call(nicList, listReset, 0, 0)
 	for _, a := range adapters {
 		extra := ""
@@ -689,7 +708,7 @@ func nicConfirm() {
 	alertFor(chooser, "修改完成", "已备份到：\n"+backup+"\n\n请重新打开所选代理客户端，使修改生效，再点击‘检查是否生效’。如需只撤销网卡改动，请保留原备份及旁边的 .oppo-repair.json 记录。CFW 订阅刷新可能覆盖修改。", info)
 	destroyWindow.Call(chooser)
 }
-func chooserProcFn(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
+func chooserProcFn(h uintptr, m uint32, w, l uintptr) uintptr {
 	if r, handled := frameMessage(&chooserView, h, m, w, l); handled {
 		return r
 	}
@@ -732,25 +751,26 @@ func chooserProcFn(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		paintChooserChrome(h)
 		return 0
 	case wmDPIChanged:
-		handleDPI(&chooserView, w, l)
+		handleDPI(&chooserView, w, structParam(l))
 		chooserView.layoutChooser()
 		return 0
 	case wmDrawItem:
-		if (*drawItemData)(l).Type == 2 {
-			return drawNICItem(l)
+		data := structParam(l)
+		if (*drawItemData)(data).Type == 2 {
+			return drawNICItem(data)
 		}
-		return drawButton(l)
+		return drawButton(data)
 	case wmMeasureItem:
-		d := (*measureItemData)(l)
+		d := (*measureItemData)(structParam(l))
 		if d.ID == chooseListID {
 			d.Height = uint32(scale(48, chooserView.dpi))
 			return 1
 		}
 	case wmGetMinMaxInfo:
-		minimumWindowSize(h, l, true)
+		minimumWindowSize(h, structParam(l), true)
 		return 0
 	case wmCtlColorStatic, wmCtlColorEdit, wmCtlColorButton, wmCtlColorList:
-		return controlColors(w, uintptr(l))
+		return controlColors(w, l)
 	case wmDestroy:
 		if activeScan != nil {
 			activeScan.cancel()
@@ -769,14 +789,14 @@ func chooserProcFn(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		allAdapters = nil
 		return 0
 	}
-	r, _, _ := defaultProc.Call(h, uintptr(m), w, uintptr(l))
+	r, _, _ := defaultProc.Call(h, uintptr(m), w, l)
 	return r
 }
 func createChooserWindow() uintptr {
 	if chooserProc == 0 {
 		chooserProc = syscall.NewCallback(chooserProcFn)
 	}
-	registerNativeClass("OppoRepairChooseWindow2026", chooserProc, 6)
+	registerNativeClass("OppoRepairChooseWindow2026", chooserProc, 0)
 	return createNativeWindow("OppoRepairChooseWindow2026", "选择联网网卡 · "+appVersion, win, 700, 552, wCaption|wSysMenu|wMaximize|wClipChildren|0x00040000)
 }
 func launchChooser() {
@@ -818,13 +838,10 @@ func launchChooser() {
 	}
 }
 func createMainWindow() uintptr {
-	if backgroundBrush == 0 {
-		backgroundBrush, _, _ = g32.NewProc("CreateSolidBrush").Call(colorBackground)
-	}
 	if mainCallback == 0 {
 		mainCallback = syscall.NewCallback(mainProc)
 	}
-	registerNativeClass("OPPOConnectRepairNative2026", mainCallback, backgroundBrush)
+	registerNativeClass("OPPOConnectRepairNative2026", mainCallback, 0)
 	currentMode = modeNone
 	dllPath = ""
 	yamlPath = ""
@@ -838,6 +855,9 @@ func main()                     { runOnGUIThread(runGUI) }
 func runOnGUIThread(run func()) { runtime.LockOSThread(); defer runtime.UnlockOSThread(); run() }
 func runGUI() {
 	configureDPIAwareness()
+	if windowsPrefersDark() {
+		ui = &darkPalette
+	}
 	mainLoopRunning = true
 	defer func() { mainLoopRunning = false }()
 	h := createMainWindow()

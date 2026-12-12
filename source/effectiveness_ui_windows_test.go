@@ -30,7 +30,7 @@ func TestUINICSimplifiedViewDoesNotReuseSelection(t *testing.T) {
 		if !strings.Contains(nativeTextForTest(nicInfo), "建议选择") || !enabledForTest(nicConfirmButton) {
 			t.Fatal("recommendation reason missing")
 		}
-		chooserProcFn(c, wmCommand, chooseShowAll, nil)
+		chooserProcFn(c, wmCommand, chooseShowAll, 0)
 		if len(adapters) != 3 || selected() != -1 || enabledForTest(nicConfirmButton) {
 			t.Fatal("filter reused selection")
 		}
@@ -39,7 +39,7 @@ func TestUINICSimplifiedViewDoesNotReuseSelection(t *testing.T) {
 		if selected() != 1 || !strings.Contains(nativeTextForTest(nicInfo), "TUN") {
 			t.Fatal("filtered row identity mismatch")
 		}
-		chooserProcFn(c, wmCommand, chooseShowAll, nil)
+		chooserProcFn(c, wmCommand, chooseShowAll, 0)
 		if len(adapters) != 1 || selected() != -1 || enabledForTest(nicConfirmButton) {
 			t.Fatal("hidden selection remained active")
 		}

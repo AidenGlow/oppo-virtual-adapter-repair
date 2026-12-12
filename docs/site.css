@@ -1,27 +1,73 @@
-:root { color-scheme: light; font: 16px/1.65 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; color: #193832; background: #f8faf7; }
+:root {
+  font: 16px/1.7 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --ink: #152e2a;
+  --green: #067658;
+  --muted: #46645d;
+  --line: #d9e6e1;
+  background: #f7faf9;
+  color: var(--ink);
+}
 * { box-sizing: border-box; }
-body { margin: 0; }
-.wrap { width: min(960px, calc(100% - 40px)); margin-inline: auto; }
-a { color: #075d4c; text-underline-offset: .2em; }
-a:hover { color: #083c32; }
-a:focus-visible { outline: 3px solid #9a580e; outline-offset: 4px; }
-.skip { position: absolute; left: 1rem; top: -5rem; padding: .5rem; background: white; }
-.skip:focus { top: .5rem; }
-.bar, nav, .brand { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.bar { justify-content: space-between; padding-block: 1rem; font-size: .88rem; }
-header { border-bottom: 1px solid #d7e1da; }
-.brand { gap: .5rem; font-weight: 700; text-decoration: none; }
-.hero { padding-block: clamp(1.75rem, 5vw, 3.5rem); }
-h1, h2, h3, p { margin: 0; }
-h1 { font-size: clamp(1.875rem, 5vw, 3.4rem); line-height: 1.2; }
-h2 { font-size: 1.5rem; }
-h3 { font-size: 1.16rem; color: #075d4c; }
-p { margin-top: .65rem; max-width: 44em; }
-.download { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.15rem; padding: .75rem 1.15rem; border-radius: .5rem; color: white; background: #08725e; font-weight: 700; text-decoration: none; }
-.download:hover { background: #075d4c; color: white; }
-.platform, .note, footer { font-size: .9rem; color: #4c625c; }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem 2rem; }
-article { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #d7e1da; border-radius: .75rem; background: white; }
-.note { padding-top: .75rem; margin-top: 1rem; border-top: 1px solid #d7e1da; }
-footer { border-top: 1px solid #d7e1da; }
-@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .bar { gap: .5rem; } }
+body, h1, h2, h3, p, fieldset { margin: 0; }
+.wrap { width: min(1140px, calc(100% - 48px)); margin-inline: auto; }
+a { color: #086650; text-underline-offset: .23em; }
+a:hover { color: #003c2d; }
+a:focus-visible, input:focus-visible + label { outline: 3px solid #b36302; outline-offset: 4px; }
+.reader, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bar, nav, .brand, .version, .update, .download { display: flex; align-items: center; gap: 1.25rem; }
+.bar, nav { flex-wrap: wrap; }
+.bar { justify-content: space-between; padding-block: 1.1rem; font-size: .94rem; }
+header { border-bottom: 1px solid var(--line); }
+.brand { gap: .68rem; font-size: 1rem; color: var(--ink); font-weight: 700; text-decoration: none; }
+.hero { display: grid; grid-template-columns: 1fr 1.14fr; gap: 5%; align-items: center; padding-block: clamp(2rem,4vw,3.7rem); }
+.version { color: var(--green); font-size: .94rem; font-weight: 650; gap: .55rem; }
+.version span { background: var(--green); width: .52rem; height: .52rem; border-radius: 50%; }
+h1 { margin-block: 1rem; font-size: clamp(2rem,4.1vw,3.4rem); letter-spacing: -.035em; line-height: 1.23; }
+em { color: var(--green); font-style: normal; }
+.lead { max-width: 27em; color: var(--muted); font-size: 1.06rem; }
+.download { display: inline-flex; gap: .65rem; padding: .8rem 1.35rem; background: var(--green); color: white; text-decoration: none; border-radius: 8px; margin-top: 1.65rem; font-weight: 650; }
+.download:hover { background: #065d49; color: white; }
+.platform, .note, footer, .assets { color: var(--muted); font-size: .9rem; }
+.platform, .assets { margin-top: .73rem; }
+.preview { border: 0; padding: 0; text-align: center; min-width: 0; }
+.preview label { font-size: .87rem; padding: .27rem 1.05rem; display: inline-block; background: #e7efeb; color: var(--muted); cursor: pointer; }
+.preview label:first-of-type { border-radius: 6px 0 0 6px; }
+.preview label:last-of-type { border-radius: 0 6px 6px 0; margin-left: -.28rem; }
+.preview input:checked + label { background: var(--green); color: white; }
+.shot { display: block; border: 1px solid #d3dfdc; border-radius: 9px; overflow: hidden; cursor: zoom-in; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot:hover { border-color: var(--green); }
+.preview .shot { display: none; margin-top: .95rem; box-shadow: 0 12px 32px #173d3512; }
+#light:checked ~ .light, #dark:checked ~ .dark { display: block; }
+.update { border-radius: 8px; padding: .9rem 1.2rem; font-size: .94rem; background: #e4f3ec; color: #194d3d; }
+#methods { padding: 2.7rem 0; }
+h2 { font-size: 1.75rem; margin-bottom: .28rem; }
+h2 + p { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.15rem; margin-top: 1.4rem; }
+article { padding: clamp(1rem,1.8vw,1.5rem); background: white; border: 1px solid var(--line); border-radius: 12px; }
+h3 { font-size: 1.2rem; }
+h3 + p { color: var(--muted); margin-top: .25rem; }
+article .shot { margin: 1rem 0; }
+.note { padding-top: .75rem; margin-top: 1rem; border-top: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); }
+@media (max-width: 1120px) and (min-width: 861px) { h3 + p { min-height: 3.4em; } }
+@media (max-width: 860px) {
+  .hero, .grid { grid-template-columns: 1fr; gap: 1.75rem; }
+  .wrap { width: min(660px,calc(100% - 36px)); }
+  .update { display: block; }
+  .update strong { margin-right: .7rem; }
+  .bar, nav { gap: .85rem; }
+  .lead { max-width: none; }
+  .preview { display: flex; flex-wrap: wrap; justify-content: center; }
+  .preview .shot { flex-basis: 100%; }
+  .preview label:last-of-type { margin: 0; }
+}
+@media (max-width: 500px) {
+  header nav a:first-child { display: none; }
+  .brand { font-size: .87rem; gap: .4rem; }
+  .brand img { width: 27px; height: 27px; }
+  .download { width: 100%; justify-content: center; padding-inline: .55rem; font-size: .95rem; }
+  .assets { justify-content: space-between; }
+  h1 { font-size: clamp(1.75rem,8.6vw,2.35rem); }
+  #methods { padding-block: 1.8rem; }
+}

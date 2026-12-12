@@ -174,7 +174,7 @@ func TestForwardingUIConfirmationAndRestore(t *testing.T) {
 			if activeForward == nil {
 				t.Fatal("stale completion accepted")
 			}
-			mainProc(h, wmForwardDone, job.token, nil)
+			mainProc(h, wmForwardDone, job.token, 0)
 			if activeForward != nil {
 				t.Fatal("job still active")
 			}

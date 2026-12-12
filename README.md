@@ -1,10 +1,16 @@
-# OPPO互联占用虚拟网卡修复
+# OPPO 互联占用虚拟网卡修复
 
-安装 OPPO 互联后，如果 Windows 一开 Clash / Mihomo 的 TUN 模式就断网，可以用这个第三方工具指定出口网卡、临时关闭 IPv4 转发，或给 OPPO 的虚拟网卡组件改名。
+装了 OPPO 互联，Windows 一开 Clash / Mihomo 的 TUN 模式就断网？这个第三方工具可以帮你排查虚拟网卡冲突，并提供三种可选的修复方式。
 
-**[下载最新版 Windows 64 位 EXE](https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64.exe)**
+**[下载最新版 Windows 64 位 EXE](https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64.exe)** · [完整包](https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64-full.zip) · [SHA256 校验](https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/SHA256-latest.txt) · [项目网站](https://aidenglow.github.io/oppo-virtual-adapter-repair/)
 
-适用于 Windows 10 / 11 的 Intel 或 AMD x64 电脑。下载后双击，在 Windows 授权窗口点“是”。需要源码和离线说明，可下载[完整包 ZIP](https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64-full.zip)。
+Windows 10 / 11 的 Intel 或 AMD x64 电脑直接下载 EXE，双击后按系统提示授权，无需安装。
+
+**v1.14.1** 支持浅色和深色界面，修复了在不同缩放比例的屏幕之间拖动窗口时可能发生的闪退。点击标题栏的月亮或太阳图标即可切换外观。
+
+[![v1.14.1 浅色首页，三种修复方式均可独立选择](docs/images/home-light.png)](docs/使用说明.md#界面预览)
+
+[查看深色界面和操作截图](docs/使用说明.md#界面预览)
 
 ## 选哪种修复方式？
 

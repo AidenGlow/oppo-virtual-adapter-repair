@@ -45,17 +45,17 @@ func backupUI(h uintptr) {
 	a := func(class, title string, x, y, w, height int32, style uint32, id uintptr, role int, key string) uintptr {
 		return backupView.add(class, title, x, y, w, height, style, id, role, modeAny, key)
 	}
-	intro := "当前配置的备份 · 按备份时间从新到旧排列"
+	intro := "选择要恢复的备份，最近的排在最前"
 	if backupUndoMode {
-		intro = "选择原修复记录 · 只还原网卡字段，保留当前节点与规则"
+		intro = "选择修复记录，保留当前节点与规则"
 	}
-	a("STATIC", intro, 24, 56, -24, 22, 0, 0, 1, "")
+	a("STATIC", intro, 24, 53, -24, 27, 0, 0, 3, "")
 	target := backupTarget
 	if target == "" {
 		target = "尚未选择配置，可返回主界面选择，或点击下方“手动选择文件”。"
 	}
 	a("EDIT", target, 24, 84, -24, 44, esReadonly|esMultiline|esAutoVScroll|wTab, 0, 1, "")
-	backupList = a("LISTBOX", "", 24, 140, -24, 100, wBorder|wScroll|wTab|lbNotify|0x10|0x40|0x100, backupListID, 0, "list")
+	backupList = a("LISTBOX", "", 24, 140, -24, 100, wScroll|wTab|lbNotify|0x10|0x40|0x100, backupListID, 0, "list")
 	backupDetailsText = a("EDIT", "尚未选择备份。", 24, 0, -24, 64, esReadonly|esMultiline|esAutoVScroll|wScroll|wTab, 0, 1, "details")
 	backupStatus = a("STATIC", "", 24, 0, -24, 36, 0, 0, 1, "status")
 	a("BUTTON", "手动选择文件…", 24, 0, 144, 32, bsOwnerDraw|wTab, backupManualID, 0, "manual")
@@ -76,7 +76,8 @@ func layoutBackupChooser() {
 	if listHeight < 22 {
 		listHeight = 22
 	}
-	for _, c := range backupView.controls {
+	for i := range backupView.controls {
+		c := &backupView.controls[i]
 		x, y, width, height := c.x, c.y, c.w, c.h
 		if x < 0 {
 			x += w
@@ -125,6 +126,7 @@ func refreshYAMLBackups() {
 		entries = filtered
 	}
 	backupEntries = entries
+	defer batchListUpdates(backupList)()
 	for _, entry := range entries {
 		label := pstr(entry.Time.Format("2006-01-02 15:04:05.000") + " | " + entry.Path)
 		sendMessage.Call(backupList, listAdd, 0, uintptr(unsafe.Pointer(label)))
@@ -240,17 +242,13 @@ func backupCommand(id uintptr) {
 
 func drawYAMLBackupItem(l unsafe.Pointer) uintptr {
 	d := (*drawItemData)(l)
-	fill := uintptr(colorWhite)
-	if d.State&1 != 0 {
-		fill = colorSelected
-	}
-	fillRect(d.DC, d.Rect, fill)
+	drawListRow(d, &backupView, "\uE81C")
 	if int32(d.ItemID) < 0 || int(d.ItemID) >= len(backupEntries) {
 		return 1
 	}
 	entry, dpi := backupEntries[d.ItemID], backupView.dpi
 	r := d.Rect
-	r.Left += scale(12, dpi)
+	r.Left += scale(44, dpi)
 	r.Right -= scale(12, dpi)
 	r.Top += scale(3, dpi)
 	r.Bottom = r.Top + scale(22, dpi)
@@ -258,17 +256,17 @@ func drawYAMLBackupItem(l unsafe.Pointer) uintptr {
 	if entry.Sequence > 0 {
 		title += fmt.Sprintf(" · 序号 %d", entry.Sequence)
 	}
-	drawLabel(d.DC, title, r, colorInk, backupView.fonts[0], 0x8024)
+	drawLabel(d.DC, title, r, ui.ink, backupView.fonts[0], 0x8024)
 	r.Top += scale(23, dpi)
 	r.Bottom = d.Rect.Bottom - scale(2, dpi)
-	drawLabel(d.DC, filepath.Base(entry.Path), r, colorMuted, backupView.fonts[1], 0x8024)
+	drawLabel(d.DC, filepath.Base(entry.Path), r, ui.muted, backupView.fonts[1], 0x8024)
 	if d.State&0x10 != 0 {
 		u32.NewProc("DrawFocusRect").Call(d.DC, uintptr(unsafe.Pointer(&d.Rect)))
 	}
 	return 1
 }
 
-func backupProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
+func backupProc(h uintptr, m uint32, w, l uintptr) uintptr {
 	if r, handled := frameMessage(&backupView, h, m, w, l); handled {
 		return r
 	}
@@ -289,16 +287,17 @@ func backupProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		paintViewChrome(&backupView, h)
 		return 0
 	case wmDPIChanged:
-		handleDPI(&backupView, w, l)
+		handleDPI(&backupView, w, structParam(l))
 		layoutBackupChooser()
 		return 0
 	case wmDrawItem:
-		if (*drawItemData)(l).Type == 2 {
-			return drawYAMLBackupItem(l)
+		data := structParam(l)
+		if (*drawItemData)(data).Type == 2 {
+			return drawYAMLBackupItem(data)
 		}
-		return drawButton(l)
+		return drawButton(data)
 	case wmMeasureItem:
-		if d := (*measureItemData)(l); d.ID == backupListID {
+		if d := (*measureItemData)(structParam(l)); d.ID == backupListID {
 			dpi := backupView.dpi
 			if dpi <= 0 {
 				dpi = 96
@@ -307,10 +306,10 @@ func backupProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 			return 1
 		}
 	case wmGetMinMaxInfo:
-		minimumWindowSize(h, l, true)
+		minimumWindowSize(h, structParam(l), true)
 		return 0
 	case wmCtlColorStatic, wmCtlColorEdit, wmCtlColorButton, wmCtlColorList:
-		return controlColors(w, uintptr(l))
+		return controlColors(w, l)
 	case wmDestroy:
 		backupView.close()
 		backupWindow, backupList, backupDetailsText, backupStatus, backupConfirm = 0, 0, 0, 0, 0
@@ -319,7 +318,7 @@ func backupProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		backupUndoMode = false
 		return 0
 	}
-	r, _, _ := defaultProc.Call(h, uintptr(m), w, uintptr(l))
+	r, _, _ := defaultProc.Call(h, uintptr(m), w, l)
 	return r
 }
 
@@ -331,7 +330,7 @@ func createBackupWindowMode(target string, undo bool) uintptr {
 		backupCallback = syscall.NewCallback(backupProc)
 	}
 	backupTarget = target
-	registerNativeClass("OppoRepairBackupWindow2026", backupCallback, 6)
+	registerNativeClass("OppoRepairBackupWindow2026", backupCallback, 0)
 	title := "选择 YAML 备份"
 	if undo {
 		title = "只撤销网卡设置"

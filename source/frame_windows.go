@@ -22,7 +22,12 @@ func isChromeControl(c uiControl) bool {
 }
 
 func addChrome(v *uiView, title string, canMinimize bool) {
-	v.add("STATIC", title, 50, 9, -228, 24, 0, 0, 3, modeAny, "caption")
+	v.add("STATIC", title, 48, 11, -245, 22, 0, 0, fontCaption, modeAny, "caption")
+	x := int32(-124)
+	if canMinimize {
+		x = -229
+	}
+	v.add("BUTTON", themeLabel(), x, 4, 36, 34, bsOwnerDraw|wTab, themeID, 1, modeAny, "chromeTheme")
 	if canMinimize {
 		v.add("BUTTON", "最小化", -120, 0, 40, 40, bsOwnerDraw|wTab, chromeMin, 0, modeAny, "chromeMin")
 	}
@@ -32,6 +37,8 @@ func addChrome(v *uiView, title string, canMinimize bool) {
 
 func chromeCommand(h uintptr, id uintptr) bool {
 	switch id {
+	case themeID:
+		toggleTheme()
 	case chromeMin:
 		showWindow.Call(h, 6)
 	case chromeMax:
@@ -68,15 +75,30 @@ func paintChooserChrome(h uintptr) {
 func paintViewChrome(view *uiView, h uintptr) {
 	var p paintData
 	dc, _, _ := u32.NewProc("BeginPaint").Call(h, uintptr(unsafe.Pointer(&p)))
-	dpi := view.dpi
-	logo := nativeRect{scale(16, dpi), scale(9, dpi), scale(40, dpi), scale(33, dpi)}
-	rounded(dc, logo, colorBlue, colorBlue, dpi)
-	drawLabel(dc, "↔", logo, colorWhite, view.fonts[0], 0x25)
+	fillRect(dc, p.Rect, ui.canvas)
+	w, _ := view.size()
+	paintHeader(dc, view, w)
+	for _, c := range view.controls {
+		if c.key != "list" && c.key != "details" {
+			continue
+		}
+		var bounds nativeRect
+		u32.NewProc("GetWindowRect").Call(c.hwnd, uintptr(unsafe.Pointer(&bounds)))
+		u32.NewProc("MapWindowPoints").Call(0, h, uintptr(unsafe.Pointer(&bounds)), 2)
+		pad := scale(4, view.dpi)
+		bounds.Left -= pad
+		bounds.Right += pad
+		bounds.Top -= pad
+		bounds.Bottom += pad
+		roundBox(dc, bounds, ui.surface, ui.border, view.dpi, 8)
+	}
 	u32.NewProc("EndPaint").Call(h, uintptr(unsafe.Pointer(&p)))
 }
 
-func frameMessage(view *uiView, h uintptr, m uint32, w uintptr, l unsafe.Pointer) (uintptr, bool) {
+func frameMessage(view *uiView, h uintptr, m uint32, w, l uintptr) (uintptr, bool) {
 	switch m {
+	case 0x0014: // 背景随 WM_PAINT 一次填充，避免缩放时闪白。
+		return 1, true
 	case 0x0083: // WM_NCCALCSIZE: 用客户区绘制整个窗口，保留原生窗口样式和系统命令。
 		return 0, true
 	case 0x0006, 0x031e: // WM_ACTIVATE / WM_DWMCOMPOSITIONCHANGED
@@ -84,7 +106,7 @@ func frameMessage(view *uiView, h uintptr, m uint32, w uintptr, l unsafe.Pointer
 	case 0x0084: // WM_NCHITTEST
 		var r nativeRect
 		u32.NewProc("GetWindowRect").Call(h, uintptr(unsafe.Pointer(&r)))
-		x, y := int32(int16(uintptr(l)&0xffff))-r.Left, int32(int16(uintptr(l)>>16))-r.Top
+		x, y := int32(int16(l&0xffff))-r.Left, int32(int16(l>>16))-r.Top
 		dpi := view.dpi
 		if dpi <= 0 {
 			dpi = 96
@@ -114,7 +136,7 @@ func frameMessage(view *uiView, h uintptr, m uint32, w uintptr, l unsafe.Pointer
 		}
 		if y < scale(captionHeight, dpi) {
 			for _, c := range view.controls {
-				if !strings.HasPrefix(c.key, "chrome") {
+				if !strings.HasPrefix(c.key, "chrome") || (c.key == "chromeBack" && currentMode == modeNone) {
 					continue
 				}
 				var bounds nativeRect
@@ -141,36 +163,25 @@ func drawChrome(l unsafe.Pointer) uintptr {
 	if parent == backupWindow && backupWindow != 0 {
 		view = &backupView
 	}
-	fill, ink := uintptr(colorBackground), uintptr(colorInk)
-	if view != &mainView {
-		fill = colorWhite
-	}
-	if d.State&1 != 0 {
-		fill = colorTabs
-	}
-	if d.ID == chromeClose && d.State&1 != 0 {
-		fill, ink = 0x004444d4, colorWhite
+	fill, ink := uintptr(ui.canvas), uintptr(ui.ink)
+	if isHot(d) || d.State&1 != 0 {
+		fill = ui.border
+		if d.ID == chromeClose {
+			fill, ink = 0x003221c4, 0xffffff
+		}
 	}
 	fillRect(d.DC, d.Rect, fill)
-	dpi := view.dpi
-	x, y := (d.Rect.Right+d.Rect.Left)/2, (d.Rect.Bottom+d.Rect.Top)/2
-	s := scale(5, dpi)
+	glyph := "\uE921"
 	switch d.ID {
-	case chromeMin:
-		stroke(d.DC, ink, scale(1, dpi), point{x - s, y}, point{x + s, y})
 	case chromeMax:
-		stroke(d.DC, ink, scale(1, dpi), point{x - s, y - s}, point{x + s, y - s}, point{x + s, y + s}, point{x - s, y + s}, point{x - s, y - s})
+		glyph = "\uE922"
+		if zoomed, _, _ := u32.NewProc("IsZoomed").Call(parent); zoomed != 0 {
+			glyph = "\uE923"
+		}
 	case chromeClose:
-		stroke(d.DC, ink, scale(1, dpi), point{x - s, y - s}, point{x + s, y + s})
-		stroke(d.DC, ink, scale(1, dpi), point{x + s, y - s}, point{x - s, y + s})
+		glyph = "\uE8BB"
 	}
-	if d.State&0x10 != 0 {
-		r := d.Rect
-		r.Left += scale(5, dpi)
-		r.Right -= scale(5, dpi)
-		r.Top += scale(5, dpi)
-		r.Bottom -= scale(5, dpi)
-		u32.NewProc("DrawFocusRect").Call(d.DC, uintptr(unsafe.Pointer(&r)))
-	}
+	drawLabel(d.DC, glyph, d.Rect, ink, view.fonts[fontTiny], centerText)
+	drawFocus(d, view.dpi)
 	return 1
 }

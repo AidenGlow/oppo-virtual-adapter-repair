@@ -1,0 +1,19 @@
+{
+  "Version": "v1.14.1",
+  "Go": "go1.27.4",
+  "GOOS": "windows",
+  "GOARCH": "amd64",
+  "SHA256": "611cbec586993476a68348d2f752adad578da20fe2283f3e88b8668be5337cdf",
+  "Size": 8169984,
+  "Tests": {
+    "Passed": 95,
+    "Skipped": 1,
+    "Failed": 0,
+    "FuzzSeeds": 31
+  },
+  "MonitorDPIs": [
+    192,
+    120
+  ],
+  "AutomatedMoveLoopTransitions": 40
+}

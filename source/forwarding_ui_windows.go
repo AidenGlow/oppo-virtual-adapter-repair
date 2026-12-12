@@ -37,12 +37,12 @@ var (
 
 func addForwardControls() {
 	add := mainView.add
-	add("STATIC", "检测联网网卡的 IPv4 转发", 32, 116, -32, 25, 0, 0, 3, modeForward, "")
-	add("STATIC", "适用于选对网卡后，开启 TUN 仍断网的情况。", 32, 145, -32, 20, 0, 0, 1, modeForward, "")
-	add("STATIC", "请手动选择当前联网的 Wi-Fi 或以太网", 32, 172, -32, 20, 0, 0, 1, modeForward, "")
+	add("STATIC", "检查 IPv4 转发状态", 32, 114, -32, 28, 0, 0, fontSection, modeForward, "")
+	add("STATIC", "如果选对网卡后开启 TUN 仍然断网，可以先检测，再决定是否临时关闭转发。", 32, 145, -32, 20, 0, 0, 1, modeForward, "")
+	add("STATIC", "当前联网的 Wi-Fi 或以太网", 32, 172, -32, 20, 0, 0, 1, modeForward, "")
 	forwardChoice = add("COMBOBOX", "", 32, 196, -32, 32, 3|0x10|0x200|0x00200000|wTab, forwardChoiceID, 0, modeForward, "forwardChoice")
 	forwardSummary = add("STATIC", "", 32, 240, -32, 26, 0, 0, 0, modeForward, "")
-	add("STATIC", "临时关闭可能影响电脑热点、网络共享和部分虚拟机。只修改当前 IPv4 转发。\r\n如遇问题可点击恢复。重启 Windows 后请重新检测。", 44, 281, -44, 40, 0, 0, 1, modeForward, "notice")
+	add("STATIC", "临时关闭 IPv4 转发可能影响电脑热点、网络共享和部分虚拟机。\r\n如遇问题可点击恢复。重启 Windows 后请重新检测。", 70, 281, -44, 40, 0, 0, 1, modeForward, "notice")
 	detectButton = add("BUTTON", "检测转发状态", 32, 340, 148, 36, bsOwnerDraw|wTab, detectForwardID, 0, modeForward, "")
 	disableButton = add("BUTTON", "临时关闭转发", 192, 340, 148, 36, bsOwnerDraw|wTab, disableForwardID, 0, modeForward, "")
 	restoreForwardButton = add("BUTTON", "恢复原始设置", 352, 340, 148, 36, bsOwnerDraw|wTab, restoreForwardID, 0, modeForward, "")
@@ -57,9 +57,23 @@ func selectedForwardAdapter() forwardAdapter {
 	return forwardCards[i]
 }
 
+var forwardPrimary uint32 = detectForwardID
+
 func updateForwardControls() {
 	card := selectedForwardAdapter()
 	ready := currentMode == modeForward && activeForward == nil
+	previous := forwardPrimary
+	forwardPrimary = detectForwardID
+	if card.canDisable() {
+		forwardPrimary = disableForwardID
+	} else if card.canRestore() {
+		forwardPrimary = restoreForwardID
+	}
+	if previous != forwardPrimary {
+		for _, h := range []uintptr{detectButton, disableButton, restoreForwardButton} {
+			invalidateRectProc.Call(h, 0, 0)
+		}
+	}
 	enable(forwardChoice, ready && len(forwardCards) > 0)
 	enable(detectButton, ready)
 	enable(disableButton, ready && card.canDisable())

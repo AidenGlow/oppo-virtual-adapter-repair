@@ -1,8 +1,0 @@
-{
-  "Version": "v1.12.0",
-  "Go": "go1.27.4",
-  "GOOS": "windows",
-  "GOARCH": "amd64",
-  "SHA256": "efba9f0c5dbab3e760a6acc551f0e56ed3d761a055aea7453895f8eeb8e057ec",
-  "Size": 8118784
-}

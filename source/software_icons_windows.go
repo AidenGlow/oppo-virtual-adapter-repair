@@ -57,6 +57,19 @@ func drawSoftwareIcon(l unsafe.Pointer) uintptr {
 	if !ok {
 		return 0
 	}
+	// 客户端标识保留原始配色，深色界面使用圆形浅色底，避免深色图案丢失对比度。
+	if ui == &darkPalette {
+		fillRect(d.DC, d.Rect, ui.surface)
+		saved, _, _ := g32.NewProc("SaveDC").Call(d.DC)
+		if saved != 0 {
+			defer g32.NewProc("RestoreDC").Call(d.DC, saved)
+			clip, _, _ := g32.NewProc("CreateEllipticRgn").Call(uintptr(d.Rect.Left), uintptr(d.Rect.Top), uintptr(d.Rect.Right+1), uintptr(d.Rect.Bottom+1))
+			if clip != 0 {
+				g32.NewProc("ExtSelectClipRgn").Call(d.DC, clip, 1)
+				deleteObject.Call(clip)
+			}
+		}
+	}
 	info := struct {
 		Size                   uint32
 		Width, Height          int32

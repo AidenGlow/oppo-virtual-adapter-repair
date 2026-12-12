@@ -6,3 +6,6 @@
 *.ps1 text eol=crlf
 *.png binary
 *.syso binary
+# 源码校验和构建资源依赖这两个文件的原始换行。
+/source/app.manifest -text whitespace=cr-at-eol
+/source/forwarding.ps1 text eol=lf
