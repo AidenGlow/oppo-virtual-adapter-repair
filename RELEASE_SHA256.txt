@@ -1,2 +1,2 @@
-efba9f0c5dbab3e760a6acc551f0e56ed3d761a055aea7453895f8eeb8e057ec  OPPO互联连接修复工具_v1.12.0.exe
-52df21c8d21e107ad82c399edf27ede579ffbb846eaa8169c208c1638923db44  OPPO互联连接修复工具_v1.12.0_完整包.zip
+2802e45d3e4b1d4be21cc7c6577bd8129614661778cfab4337a51e571a2de583  OPPO互联连接修复工具_v1.13.0.exe
+ada8769ab5907698d952f3bdfc87cd78d5480aa1ff07d8ecff51c0d782028363  OPPO互联连接修复工具_v1.13.0_完整包.zip

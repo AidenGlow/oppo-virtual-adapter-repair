@@ -87,14 +87,14 @@ func TestRepairModeHighlightPersistsAfterFocusAndRepaint(t *testing.T) {
 	runOnGUIThread(func() {
 		h := createMainWindow()
 		defer destroyWindow.Call(h)
-		for _, mode := range []repairMode{modeDLL, modeYAML, modeDLL} {
+		for _, mode := range []repairMode{modeDLL, modeYAML, modeForward, modeDLL} {
 			setRepairMode(mode)
 			stopPathSearch()
 			for _, control := range mainView.controls {
-				if control.key != "choiceDLL" && control.key != "choiceYAML" {
+				if control.key != "choiceDLL" && control.key != "choiceYAML" && control.key != "choiceForward" {
 					continue
 				}
-				isSelected := (control.key == "choiceDLL" && mode == modeDLL) || (control.key == "choiceYAML" && mode == modeYAML)
+				isSelected := (control.key == "choiceDLL" && mode == modeDLL) || (control.key == "choiceYAML" && mode == modeYAML) || (control.key == "choiceForward" && mode == modeForward)
 				for i := 0; i < 3; i++ {
 					sendMessage.Call(control.hwnd, 0x0008, statusText, 0)
 					invalidateRectProc.Call(control.hwnd, 0, 1)

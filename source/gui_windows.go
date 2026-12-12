@@ -164,9 +164,10 @@ func mainUI() {
 	a("BUTTON", "帮助", -188, 7, 60, 28, bsOwnerDraw|wTab, helpID, 1, modeAny, "chromeHelp")
 	a("BUTTON", "OPPO DLL 修复", 20, 56, 0, 30, bsOwnerDraw|wTab, chooseDLLMode, 3, modeAny, "choiceDLL")
 	a("BUTTON", "Clash / Mihomo 配置", 0, 56, 0, 30, bsOwnerDraw|wTab, chooseYAMLMode, 3, modeAny, "choiceYAML")
+	a("BUTTON", "IPv4 转发修复", 0, 56, 0, 30, bsOwnerDraw|wTab, chooseForwardMode, 3, modeAny, "choiceForward")
 	a("STATIC", "选择一种方式开始", 32, 156, -32, 28, 0, 0, 3, modeNone, "")
-	a("STATIC", "DLL 修复：处理 OPPO 互联程序文件。\r\n网卡配置：指定代理使用的联网网卡。", 32, 202, -32, 48, 0, 0, 0, modeNone, "")
-	a("STATIC", "两种方式独立使用，最终确认后才会修改文件。", 32, 286, -32, 38, 0, 0, 1, modeNone, "")
+	a("STATIC", "DLL 修复：处理 OPPO 程序文件，可能影响 USB 投屏。\r\n网卡配置：指定代理使用的 Wi-Fi 或以太网。\r\nIPv4 转发修复：选对网卡仍断网时，检测并尝试临时关闭转发。", 32, 196, -32, 74, 0, 0, 0, modeNone, "")
+	a("STATIC", "三种方式独立使用。检测只读，修改或恢复前都会请你确认。", 32, 286, -32, 38, 0, 0, 1, modeNone, "")
 
 	a("STATIC", "修复 OPPO 程序文件", 32, 116, -32, 25, 0, 0, 3, modeDLL, "")
 	a("STATIC", "先登录并连接手机；修复与恢复后都需要重启电脑。", 32, 145, -32, 20, 0, 0, 1, modeDLL, "")
@@ -195,9 +196,10 @@ func mainUI() {
 	undoNetworkButton = a("BUTTON", "只撤销网卡设置", 172, 340, 132, 36, bsOwnerDraw|wTab, undoNetwork, 1, modeYAML, "yamlAction1")
 	a("BUTTON", "恢复 YAML 备份", 312, 340, 132, 36, bsOwnerDraw|wTab, restoreYAML, 1, modeYAML, "yamlAction2")
 	checkEffectiveButton = a("BUTTON", "检查是否生效", 452, 340, 132, 36, bsOwnerDraw|wTab, checkEffective, 1, modeYAML, "yamlAction3")
+	addForwardControls()
 	a("STATIC", "执行结果", 32, 406, -32, 20, 0, 0, 1, modeAny, "resultTitle")
 	statusText = a("EDIT", "就绪。请选择上方的一种修复方式。", 32, 431, -32, 40, esReadonly|esMultiline|esAutoVScroll|wScroll, 0, 0, modeAny, "result")
-	a("STATIC", "非官方工具 · 仅在确认后修改所选文件", 16, 496, -16, 22, 0, 0, 1, modeAny, "footer")
+	a("STATIC", "非官方工具 · 修改文件或转发设置前需确认", 16, 496, -16, 22, 0, 0, 1, modeAny, "footer")
 	skinControl(dllText, skinCombo)
 	skinControl(yamlText, skinCombo)
 	skinControl(checkBox, skinCheckbox)
@@ -217,10 +219,14 @@ func refreshMainActions() {
 	enable(undoNetworkButton, currentMode == modeYAML && yamlPath != "")
 }
 func setRepairMode(mode repairMode) {
-	if mode != modeDLL && mode != modeYAML {
+	if forwardWriting() || (mode != modeDLL && mode != modeYAML && mode != modeForward) {
 		return
 	}
 	if currentMode != mode {
+		if currentMode == modeForward {
+			stopForwardCheck()
+			text(statusText, "请核对当前修复方式及目标。")
+		}
 		stopEffectivenessCheck()
 		stopPathSearch()
 		sendMessage.Call(checkBox, 0x00f1, 0, 0)
@@ -228,11 +234,19 @@ func setRepairMode(mode repairMode) {
 	currentMode = mode
 	mainView.layoutMain()
 	for _, c := range mainView.controls {
-		if c.key == "choiceDLL" || c.key == "choiceYAML" {
+		if c.key == "choiceDLL" || c.key == "choiceYAML" || c.key == "choiceForward" {
 			invalidateRectProc.Call(c.hwnd, 0, 1)
 		}
 	}
 	refreshMainActions()
+	if mode == modeForward {
+		if activeForward == nil && len(forwardCards) == 0 {
+			fillComboChoices(forwardChoice, "请先检测转发状态", nil)
+			text(statusText, "点击“检测转发状态”读取物理网卡。检测不会修改系统设置。")
+		}
+		updateForwardControls()
+		return
+	}
 	if !searchedPaths[mode] && ((mode == modeDLL && dllPath == "") || (mode == modeYAML && yamlPath == "")) {
 		beginPathSearch(mode)
 	}
@@ -327,6 +341,10 @@ func mainCommand(id uintptr) {
 	if chromeCommand(win, id) {
 		return
 	}
+	if id == chooseForwardMode {
+		setRepairMode(modeForward)
+		return
+	}
 	if id == chooseDLLMode {
 		setRepairMode(modeDLL)
 		return
@@ -389,8 +407,14 @@ func mainCommand(id uintptr) {
 		if currentMode == modeYAML && yamlPath != "" {
 			launchNetworkUndoChooser()
 		}
+	case detectForwardID:
+		beginForward("detect")
+	case disableForwardID:
+		beginForward("disable")
+	case restoreForwardID:
+		beginForward("restore")
 	case helpID:
-		alert("使用帮助", "两种修复方式独立使用，无需同时执行。\n\nDLL：选择方式后自动查找 OPPO 文件；多处结果时选择真实安装目录，找不到可手动选择。必须先登录 OPPO 互联并保持手机连接，勾选前提后修复。修复与恢复都需要重启电脑。\n\n网卡配置：选择 Clash Verge Rev 或 Clash for Windows，工具自动定位配置，不需要自行找 YAML。先完全退出所选代理软件，再扫描并手动选择联网网卡。最终确认后才备份修改，完成后重新打开客户端。CFW 须先在 Profiles 启用配置，订阅刷新可能重置修改。默认只显示已连接物理网卡，可点‘显示全部’；修复并重开客户端后可点‘检查是否生效’。\n\n撤销：‘只撤销网卡设置’保留当前节点和规则，需要原 .bak 及旁边的 .oppo-repair.json；‘恢复 YAML 备份’会还原整份配置。均需先退出客户端并最终确认。文件占用失败时会尝试显示相关程序和 PID，请保存工作后正常退出。\n\n不会修改系统 DNS、路由或网卡驱动。", info)
+		alert("使用帮助", "三种修复方式独立使用，按需选择。\n\nIPv4 转发：检测后选择正在上网的物理网卡。只有转发已开启时才能临时关闭，可能影响热点和网络共享。需要撤销时重新检测，选择同一网卡，点击“恢复原始设置”。重启 Windows 后记录失效。\n\nDLL：选择方式后自动查找 OPPO 文件；多处结果时选择真实安装目录，找不到可手动选择。必须先登录 OPPO 互联并保持手机连接，勾选前提后修复。修复与恢复都需要重启电脑。\n\n网卡配置：选择 Clash Verge Rev 或 Clash for Windows，工具自动定位配置，不需要自行找 YAML。先完全退出所选代理软件，再扫描并手动选择联网网卡。最终确认后才备份修改，完成后重新打开客户端。CFW 须先在 Profiles 启用配置，订阅刷新可能重置修改。默认只显示已连接物理网卡，可点‘显示全部’；修复并重开客户端后可点‘检查是否生效’。\n\n撤销：‘只撤销网卡设置’保留当前节点和规则，需要原 .bak 及旁边的 .oppo-repair.json；‘恢复 YAML 备份’会还原整份配置。均需先退出客户端并最终确认。文件占用失败时会尝试显示相关程序和 PID，请保存工作后正常退出。\n\n不会修改系统 DNS、路由或网卡驱动。", info)
 	}
 }
 func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
@@ -404,6 +428,13 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		return 0
 	case wmCommand:
 		id, notify := w&0xffff, (w>>16)&0xffff
+		if id == forwardChoiceID {
+			if notify == 1 && currentMode == modeForward && activeForward == nil {
+				updateForwardControls()
+				text(statusText, "请核对当前选择。检测结果可能随网络切换而变化。")
+			}
+			return 0
+		}
 		if id == dllChoiceID || id == proxyChoiceID {
 			if notify == 1 {
 				if id == dllChoiceID {
@@ -416,6 +447,14 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		}
 		mainCommand(id)
 		return 0
+	case wmForwardDone:
+		finishForward(w)
+		return 0
+	case 0x0010: // WM_CLOSE
+		if forwardWriting() {
+			text(statusText, "正在核对修改结果，请稍后再关闭窗口。")
+			return 0
+		}
 	case wmEffectivenessDone:
 		finishEffectivenessCheck(w)
 		return 0
@@ -438,7 +477,7 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		return drawButton(l)
 	case wmMeasureItem:
 		d := (*measureItemData)(l)
-		if d.ID == dllChoiceID || d.ID == proxyChoiceID {
+		if d.ID == dllChoiceID || d.ID == proxyChoiceID || d.ID == forwardChoiceID {
 			dpi := mainView.dpi
 			if dpi <= 0 {
 				dpi = 96
@@ -481,6 +520,7 @@ func mainProc(h uintptr, m uint32, w uintptr, l unsafe.Pointer) uintptr {
 		mainView.layoutMain()
 		return 0
 	case wmDestroy:
+		stopForwardCheck()
 		stopEffectivenessCheck()
 		stopPathSearch()
 		mainView.close()

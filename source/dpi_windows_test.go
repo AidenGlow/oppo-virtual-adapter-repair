@@ -49,7 +49,7 @@ func TestUIDPIAndResponsiveLayout(t *testing.T) {
 			}
 			for _, width := range []int32{600, 640, 1000} {
 				moveWindowProc.Call(h, 0, 0, uintptr(scale(width, dpi)), uintptr(scale(750, dpi)), 0)
-				for _, mode := range []repairMode{modeDLL, modeYAML} {
+				for _, mode := range []repairMode{modeDLL, modeYAML, modeForward} {
 					setRepairMode(mode)
 					assertStaticTextFits(t, &mainView)
 				}

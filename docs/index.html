@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OPPO 互联导致 TUN 断网？Windows 修复工具与使用方法</title>
-  <meta name="description" content="安装 OPPO 互联后，Clash / Mihomo 开启 TUN 就断网、VPN 失效？下载 Windows 64 位修复工具，自主选择 DLL 修复或指定联网网卡，支持 Clash Verge Rev、Clash for Windows、备份恢复与生效检查。">
+  <meta name="description" content="安装 OPPO 互联后，Clash / Mihomo 开启 TUN 就断网、VPN 失效？下载 Windows 64 位修复工具，自主选择指定联网网卡、临时关闭 IPv4 转发或修复 DLL，支持 Clash Verge Rev、Clash for Windows、备份恢复与生效检查。">
   <meta name="theme-color" content="#087f68">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://aidenglow.github.io/oppo-virtual-adapter-repair/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="OPPO 互联占用虚拟网卡修复 · Windows 工具">
-  <meta property="og:description" content="下载 Windows 64 位 EXE，按连接方式选择指定代理网卡或修复 OPPO DLL。依赖 USB 或投屏时建议先试网卡配置。">
+  <meta property="og:description" content="下载 Windows 64 位 EXE，可指定代理网卡、临时关闭 IPv4 转发或修复 OPPO DLL。依赖 USB 或投屏时建议先试网卡配置。">
   <meta property="og:url" content="https://aidenglow.github.io/oppo-virtual-adapter-repair/">
   <meta property="og:image" content="https://aidenglow.github.io/oppo-virtual-adapter-repair/images/proxy-sample.png">
   <meta property="og:image:alt" content="OPPO 互联修复工具的配置界面示例，使用样本数据">
@@ -28,7 +28,7 @@
     "inLanguage": "zh-CN",
     "url": "https://aidenglow.github.io/oppo-virtual-adapter-repair/",
     "downloadUrl": "https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64.exe",
-    "description": "用于排查 Windows 上 OPPO 互联与 Clash / Mihomo TUN 的网卡兼容性冲突，提供 DLL 改名、指定联网网卡和备份恢复。",
+    "description": "用于排查 Windows 上 OPPO 互联与 Clash / Mihomo TUN 的网卡兼容性冲突，支持指定联网网卡、临时关闭和恢复 IPv4 转发、DLL 改名与恢复。",
     "author": {"@type": "Person", "name": "AidenGlow", "url": "https://github.com/AidenGlow"},
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY"},
     "license": "https://github.com/AidenGlow/oppo-virtual-adapter-repair/blob/main/LICENSE"
@@ -41,24 +41,28 @@
   <main class="wrap" id="main">
     <section class="hero" aria-labelledby="title">
       <h1 id="title">安装 OPPO 互联后，<br>一开 TUN 就断网？</h1>
-      <p>这个 Windows 工具提供两种修复方式：指定代理上网用的网卡，或给 OPPO 的虚拟网卡组件改名。</p>
+      <p>给 Clash / Mihomo 指定网卡、临时关闭 IPv4 转发，或修复 OPPO DLL。</p>
       <a class="download" href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64.exe">下载最新版 Windows 64 位 EXE <span aria-hidden="true">↓</span></a>
       <p class="platform">适用于 Windows 10 / 11（Intel 或 AMD x64）。双击后允许管理员授权即可运行。</p>
     </section>
     <section id="methods" aria-labelledby="choose">
       <h2 id="choose">选哪种修复方式？</h2>
-      <p>任选一种即可。打开工具或查找文件都是只读操作，最终确认后才会修改文件。</p>
+      <p>三种方式任选其一。检测只读，修改和恢复前都会请你确认。</p>
       <div class="grid">
         <article><h3>Clash / Mihomo 配置</h3>
-          <p><strong>使用 Clash Verge Rev 或 Clash for Windows，尤其是还要用 USB 连手机、投屏时，建议先选这个。</strong></p>
-          <p>完全退出代理客户端，在工具中选择当前上网用的 Wi-Fi 或以太网，确认修改。重新打开客户端并开启 TUN，点击“检查是否生效”，核对内核采用的网卡。</p>
-          <p>选对网卡仍断网？查看结果中这张网卡的 IPv4 转发状态。部分电脑开启转发后，代理发出的流量会再次进入 TUN。工具只读取状态。<a href="https://github.com/clash-verge-rev/clash-verge-rev/issues/8117">查看排查案例</a></p>
-          <p class="note">想保留后来改过的节点和规则，可选“只撤销网卡设置”。</p>
+          <p><strong>想保留 USB 投屏，优先试这个。</strong></p>
+          <p>退出 Clash Verge Rev 或 Clash for Windows，选择当前上网用的 Wi-Fi 或以太网，确认修改。重开客户端，开启 TUN，点击“检查是否生效”。</p>
+          <p class="note">点“只撤销网卡设置”可保留后来修改的节点和规则。</p>
+        </article>
+        <article><h3>IPv4 转发修复</h3>
+          <p><strong>选对网卡仍断网，可先检测转发。</strong></p>
+          <p>点“检测转发状态”，手动选择联网网卡。如果转发已开启，可确认后临时关闭并测试联网。可能影响电脑热点、网络共享和部分虚拟机。</p>
+          <p class="note">重启 Windows 前，可重新检测并选择同一网卡，点“恢复原始设置”并确认。重启后请重新检测。</p>
         </article>
         <article><h3>OPPO DLL 修复</h3>
-          <p><strong>想通过 OPPO 安装目录中的程序文件排查冲突时，选这个。</strong></p>
-          <p>先登录 OPPO 互联并连接手机，核对工具找到的 DLL，确认改名后重启电脑。OPPO 互联可能依赖这个组件建立 USB 通信。即使手机已经配对，改名后也可能无法通过 USB 投屏或添加新设备。</p>
-          <p class="note">如果改名后 USB 连不上，先选“恢复 DLL”并重启电脑。在 TUN 关闭时确认 USB 投屏恢复，再试网卡配置。修复或恢复时若目标文件已存在，确认后会直接覆盖，不留旧副本。</p>
+          <p><strong>不依赖 USB，可尝试修改 DLL。</strong></p>
+          <p>登录 OPPO 互联并连接手机，核对 DLL 后确认改名，重启电脑。即使已配对，USB 投屏或添加新设备也可能受影响。</p>
+          <p class="note">USB 连不上时，点“恢复 DLL”并重启。若目标文件已存在，确认后会直接覆盖，不留旧副本。</p>
         </article>
       </div>
     </section>

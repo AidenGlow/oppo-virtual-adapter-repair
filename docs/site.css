@@ -20,8 +20,8 @@ p { margin-top: .65rem; max-width: 44em; }
 .download { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.15rem; padding: .75rem 1.15rem; border-radius: .5rem; color: white; background: #08725e; font-weight: 700; text-decoration: none; }
 .download:hover { background: #075d4c; color: white; }
 .platform, .note, footer { font-size: .9rem; color: #4c625c; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem 2rem; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem 2rem; }
 article { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #d7e1da; border-radius: .75rem; background: white; }
 .note { padding-top: .75rem; margin-top: 1rem; border-top: 1px solid #d7e1da; }
 footer { border-top: 1px solid #d7e1da; }
-@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } .bar { gap: .5rem; } }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .bar { gap: .5rem; } }

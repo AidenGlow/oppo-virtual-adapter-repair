@@ -38,8 +38,11 @@ var (
 )
 
 func fillPathChoices(control uintptr, placeholder string, candidates []pathCandidate) {
+	fillComboChoices(control, placeholder, candidateLabels(candidates))
+}
+func fillComboChoices(control uintptr, placeholder string, labels []string) {
 	sendMessage.Call(control, comboReset, 0, 0)
-	for _, label := range append([]string{placeholder}, candidateLabels(candidates)...) {
+	for _, label := range append([]string{placeholder}, labels...) {
 		p := pstr(label)
 		sendMessage.Call(control, comboAdd, 0, uintptr(unsafe.Pointer(p)))
 		runtime.KeepAlive(p)

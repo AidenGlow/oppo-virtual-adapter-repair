@@ -9,39 +9,41 @@ import (
 )
 
 const (
-	wmSize                      = 0x0005
-	wmPaint                     = 0x000f
-	wmDrawItem                  = 0x002b
-	wmMeasureItem               = 0x002c
-	wmGetMinMaxInfo             = 0x0024
-	wmCtlColorButton            = 0x0135
-	wmCtlColorEdit              = 0x0133
-	wmCtlColorList              = 0x0134
-	wmCtlColorStatic            = 0x0138
-	wmVScroll                   = 0x0115
-	wmMouseWheel                = 0x020a
-	wmDPIChanged                = 0x02e0
-	wmScanDone                  = 0x8002
-	bsOwnerDraw                 = 0x000b
-	modeNone         repairMode = 0
-	modeDLL          repairMode = 1
-	modeYAML         repairMode = 2
-	modeAny          repairMode = -1
-	chooseDLLMode               = 501
-	chooseYAMLMode              = 502
-	checkDLLReady               = 104
-	contentHeight    int32      = 524
-	mainPanelTop     int32      = 102
-	mainPanelBottom  int32      = 388
-	colorBackground             = 0x00f9f7f5
-	colorWhite                  = 0x00ffffff
-	colorInk                    = 0x00262b17
-	colorMuted                  = 0x005f6658
-	colorBlue                   = 0x0060800b
-	colorBorder                 = 0x00e7e9e3
-	colorNotice                 = 0x00f4f7f3
-	colorTabs                   = 0x00eceee9
-	colorSelected               = 0x00f1f6ea
+	wmSize                       = 0x0005
+	wmPaint                      = 0x000f
+	wmDrawItem                   = 0x002b
+	wmMeasureItem                = 0x002c
+	wmGetMinMaxInfo              = 0x0024
+	wmCtlColorButton             = 0x0135
+	wmCtlColorEdit               = 0x0133
+	wmCtlColorList               = 0x0134
+	wmCtlColorStatic             = 0x0138
+	wmVScroll                    = 0x0115
+	wmMouseWheel                 = 0x020a
+	wmDPIChanged                 = 0x02e0
+	wmScanDone                   = 0x8002
+	bsOwnerDraw                  = 0x000b
+	modeNone          repairMode = 0
+	modeDLL           repairMode = 1
+	modeYAML          repairMode = 2
+	modeForward       repairMode = 3
+	modeAny           repairMode = -1
+	chooseDLLMode                = 501
+	chooseYAMLMode               = 502
+	chooseForwardMode            = 503
+	checkDLLReady                = 104
+	contentHeight     int32      = 524
+	mainPanelTop      int32      = 102
+	mainPanelBottom   int32      = 388
+	colorBackground              = 0x00f9f7f5
+	colorWhite                   = 0x00ffffff
+	colorInk                     = 0x00262b17
+	colorMuted                   = 0x005f6658
+	colorBlue                    = 0x0060800b
+	colorBorder                  = 0x00e7e9e3
+	colorNotice                  = 0x00f4f7f3
+	colorTabs                    = 0x00eceee9
+	colorSelected                = 0x00f1f6ea
 )
 
 type repairMode int
@@ -182,7 +184,7 @@ func (v *uiView) size() (int32, int32) {
 	return r.Right * 96 / v.dpi, r.Bottom * 96 / v.dpi
 }
 func (v *uiView) place(c uiControl, x, y, w, h int32) {
-	combo := c.key == "dllChoice" || c.key == "proxyChoice"
+	combo := c.key == "dllChoice" || c.key == "proxyChoice" || c.key == "forwardChoice"
 	if combo {
 		h = 220
 	}
@@ -229,12 +231,14 @@ func (v *uiView) layoutMain() {
 		if cw < 0 {
 			cw = w + cw - x
 		}
-		if c.key == "choiceDLL" {
-			cw = (w - 44) / 2
-		}
-		if c.key == "choiceYAML" {
-			x = 24 + (w-44)/2
-			cw = (w - 44) / 2
+		if c.key == "choiceDLL" || c.key == "choiceYAML" || c.key == "choiceForward" {
+			cw = (w - 48) / 3
+			switch c.key {
+			case "choiceYAML":
+				x = 24 + cw
+			case "choiceForward":
+				x = 28 + 2*cw
+			}
 		}
 		if len(c.key) == 11 && c.key[:10] == "yamlAction" {
 			cw = (w - 88) / 4
@@ -393,9 +397,9 @@ func drawButton(l unsafe.Pointer) uintptr {
 		view = &backupView
 	}
 	fill, border, ink := uintptr(colorWhite), uintptr(colorBorder), uintptr(colorInk)
-	isChoice := d.ID == chooseDLLMode || d.ID == chooseYAMLMode
-	chosen := (d.ID == chooseDLLMode && currentMode == modeDLL) || (d.ID == chooseYAMLMode && currentMode == modeYAML)
-	primary := d.ID == renameDll || d.ID == openChooser || d.ID == chooseConfirm || d.ID == backupConfirmID
+	isChoice := d.ID == chooseDLLMode || d.ID == chooseYAMLMode || d.ID == chooseForwardMode
+	chosen := (d.ID == chooseDLLMode && currentMode == modeDLL) || (d.ID == chooseYAMLMode && currentMode == modeYAML) || (d.ID == chooseForwardMode && currentMode == modeForward)
+	primary := d.ID == disableForwardID || d.ID == renameDll || d.ID == openChooser || d.ID == chooseConfirm || d.ID == backupConfirmID
 	if isChoice {
 		fill, border, ink = colorTabs, colorTabs, colorMuted
 	}
