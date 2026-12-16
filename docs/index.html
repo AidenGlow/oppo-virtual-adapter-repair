@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OPPO 互联导致 TUN 断网？Windows 修复工具与使用方法</title>
-  <meta name="description" content="安装 OPPO 互联后，Clash / Mihomo 开启 TUN 就断网、VPN 失效？下载 Windows 64 位修复工具，自主选择指定联网网卡、临时关闭 IPv4 转发或修复 DLL，支持 Clash Verge Rev、Clash for Windows、备份恢复与生效检查。">
+  <title>OPPO 互联 TUN 断网修复工具 | Windows 版 Clash / Mihomo</title>
+  <meta name="description" content="安装 OPPO 互联后，Clash / Mihomo 开启 TUN 就断网？在 Windows 10 / 11 上指定联网网卡、检测并临时关闭 IPv4 转发，或给 OPPO 的 wintun.dll 改名。支持 Clash Verge Rev 和 Clash for Windows。">
   <meta name="theme-color" content="#087f68">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://aidenglow.github.io/oppo-virtual-adapter-repair/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="site.css?v=1.14.1">
+  <link rel="stylesheet" href="site.css?v=20261216">
   <link rel="sitemap" type="application/xml" href="sitemap.xml">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="OPPO 互联占用虚拟网卡修复 · Windows 工具">
-  <meta property="og:description" content="下载 Windows 64 位 EXE，可指定代理网卡、临时关闭 IPv4 转发或修复 OPPO DLL。依赖 USB 或投屏时建议先试网卡配置。">
+  <meta property="og:title" content="OPPO 互联 TUN 断网修复工具 · Windows 10 / 11">
+  <meta property="og:description" content="安装 OPPO 互联后，Clash / Mihomo 开启 TUN 就断网？在 Windows 10 / 11 上指定联网网卡、检测并临时关闭 IPv4 转发，或给 OPPO 的 wintun.dll 改名。支持 Clash Verge Rev 和 Clash for Windows。">
   <meta property="og:url" content="https://aidenglow.github.io/oppo-virtual-adapter-repair/">
   <meta property="og:image" content="https://aidenglow.github.io/oppo-virtual-adapter-repair/images/home-light.png">
   <meta property="og:image:alt" content="OPPO 互联修复工具 v1.14.1 的三种修复入口">
@@ -22,7 +22,8 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "OPPO互联占用虚拟网卡修复",
+    "name": "OPPO 互联 TUN 断网修复工具",
+    "alternateName": "OPPO互联占用虚拟网卡修复",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Windows 10/11 x64",
     "inLanguage": "zh-CN",
@@ -30,7 +31,7 @@
     "screenshot": "https://aidenglow.github.io/oppo-virtual-adapter-repair/images/home-light.png",
     "url": "https://aidenglow.github.io/oppo-virtual-adapter-repair/",
     "downloadUrl": "https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64.exe",
-    "description": "用于排查 Windows 上 OPPO 互联与 Clash / Mihomo TUN 的网卡兼容性冲突，支持指定联网网卡、临时关闭和恢复 IPv4 转发、DLL 改名与恢复。",
+    "description": "安装 OPPO 互联后，Clash / Mihomo 开启 TUN 就断网？在 Windows 10 / 11 上指定联网网卡、检测并临时关闭 IPv4 转发，或给 OPPO 的 wintun.dll 改名。支持 Clash Verge Rev 和 Clash for Windows。",
     "author": {"@type": "Person", "name": "AidenGlow", "url": "https://github.com/AidenGlow"},
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY"},
     "license": "https://github.com/AidenGlow/oppo-virtual-adapter-repair/blob/main/LICENSE"
@@ -40,21 +41,25 @@
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="wrap bar">
-    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">OPPO 互联占用虚拟网卡修复</a>
-    <nav aria-label="导航"><a href="#methods">怎么选</a><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">OPPO 互联 TUN 断网修复工具</a>
+    <nav aria-label="导航"><a href="#methods">操作与恢复</a><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair">GitHub</a></nav>
   </header>
   <main id="main">
     <section class="hero wrap" aria-labelledby="title">
       <div>
-        <p class="version"><span aria-hidden="true"></span>v1.14.1　·　Windows 10 / 11</p>
-        <h1 id="title">安装 OPPO 互联后，<br>一开 <em>TUN</em> 就断网？</h1>
-        <p class="lead">为 Clash / Mihomo 指定联网网卡，或排查 IPv4 转发与 OPPO 虚拟网卡冲突。需要 USB 投屏时，建议先试网卡配置。</p>
+        <h1 id="title">装了 OPPO 互联，<br>一开 <em>TUN</em> 就断网？</h1>
+        <p class="lead">适用于 Clash Verge Rev 和 Clash for Windows。<br>不确定选哪项？先试指定联网网卡。</p>
+        <nav class="choices" aria-label="按症状查看修复方法">
+          <a href="#network"><span>需要 USB 连接或投屏</span><strong>指定联网网卡</strong><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+          <a href="#forwarding"><span>网卡选对了仍断网</span><strong>检测 IPv4 转发</strong><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+          <a href="#dll"><span>怀疑 OPPO 组件冲突</span><strong>重命名 DLL</strong><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+        </nav>
         <a class="download" href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64.exe">
           <svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
           下载最新版 Windows 64 位 EXE
         </a>
-        <p class="platform">适用于 Intel 和 AMD x64 电脑。双击并授权即可运行。</p>
-        <nav class="assets" aria-label="其他下载"><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64-full.zip">下载完整包</a><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/SHA256-latest.txt">SHA256 校验</a><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest">发布说明</a></nav>
+        <p class="platform">v1.14.1 · Windows 10 / 11 · Intel 或 AMD x64</p>
+        <nav class="assets" aria-label="其他下载"><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/oppo-virtual-adapter-repair-windows-amd64-full.zip">完整包</a><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest/download/SHA256-latest.txt">SHA256 校验</a><a href="https://github.com/AidenGlow/oppo-virtual-adapter-repair/releases/latest">发布说明</a></nav>
       </div>
       <fieldset class="preview">
         <legend class="reader">切换首页截图</legend>
@@ -64,31 +69,30 @@
         <a class="dark shot" href="images/home-dark.png"><img width="1360" height="1048" src="images/home-dark.png" alt="查看原图，深色首页的三个修复入口"></a>
       </fieldset>
     </section>
-    <aside class="wrap update"><strong>v1.14.1</strong><span>修复了在不同缩放比例的屏幕之间拖动窗口时可能出现的闪退。点击工具标题栏的月亮或太阳图标即可切换外观。</span></aside>
     <section id="methods" class="wrap" aria-labelledby="choose">
-      <h2 id="choose">选哪种修复方式？</h2>
-      <p>三种方式任选其一。检测只读，修改和恢复前都会请你确认。点击示例截图可查看原图。</p>
+      <h2 id="choose">如何修复？如何撤销？</h2>
+      <p>双击 EXE，按提示同意以管理员身份运行。三种方式可独立使用，检测只读，修改和恢复前都会请你确认。</p>
       <div class="grid">
-        <article>
+        <article id="network" tabindex="-1">
           <h3>Clash / Mihomo 配置</h3>
-          <p>还要用 USB 连接或投屏时，优先选这个。</p>
-          <a class="shot" href="images/network.png"><img width="1360" height="1048" loading="lazy" src="images/network.png" alt="指定 TUN 联网网卡和恢复 YAML 备份"></a>
-          <p>退出 Clash Verge Rev 或 Clash for Windows，核对配置，<a href="images/adapters.png">选择正在联网的 Wi-Fi 或以太网</a>。重新打开客户端并开启 TUN，点「检查是否生效」。</p>
-          <p class="note">「只撤销网卡设置」可保留后来修改的节点和规则。也可恢复整份备份。</p>
+          <p>给 TUN 指定联网网卡，不改 OPPO 文件。</p>
+          <a class="shot" href="images/network.png"><img width="1360" height="1048" loading="lazy" src="images/network.png" alt="查看配置和撤销网卡设置的界面大图"></a>
+          <p>完全退出客户端，核对配置路径，点「扫描并选择网卡」。选择<a href="images/adapters.png">正在上网的 Wi-Fi 或以太网</a>并确认。重新打开客户端，开启 TUN，点「检查是否生效」，再打开网页测试联网。</p>
+          <p class="note"><strong>撤销</strong>　退出客户端，点「只撤销网卡设置」可保留后来修改的节点和规则。「恢复 YAML 备份」会还原整份配置。</p>
         </article>
-        <article>
+        <article id="forwarding" tabindex="-1">
           <h3>IPv4 转发修复</h3>
-          <p>网卡选对了仍断网，可以先检测转发。</p>
-          <a class="shot" href="images/forwarding.png"><img width="1360" height="1048" loading="lazy" src="images/forwarding.png" alt="检测联网网卡的 IPv4 转发状态"></a>
-          <p>点「检测转发状态」，手动选择联网网卡。如果转发已开启，可确认后临时关闭，再测试联网。可能影响热点、网络共享和部分虚拟机。</p>
-          <p class="note">要撤销时，请在重启前重新检测，选择同一网卡并点「恢复原始设置」。重启后请重新检测。</p>
+          <p>先检测，再决定是否临时关闭转发。</p>
+          <a class="shot" href="images/forwarding.png"><img width="1360" height="1048" loading="lazy" src="images/forwarding.png" alt="查看检测和临时关闭 IPv4 转发的界面大图"></a>
+          <p>点「检测转发状态」，选正在上网的物理网卡。若转发已开启，可点「临时关闭转发」再测试。关闭后可能影响移动热点、网络共享和部分虚拟机。</p>
+          <p class="note"><strong>恢复</strong>　在 Windows 重启前重新检测，选同一张网卡，点「恢复原始设置」。退出工具不会自动恢复。</p>
         </article>
-        <article>
+        <article id="dll" tabindex="-1">
           <h3>OPPO DLL 修复</h3>
-          <p>用于排查 OPPO 程序文件冲突。</p>
-          <a class="shot" href="images/dll.png"><img width="1360" height="1048" loading="lazy" src="images/dll.png" alt="深色界面中核对 DLL 路径与 USB 风险"></a>
-          <p>登录 OPPO 互联并连接手机，核对安装目录和 DLL，确认改名后重启电脑。即使已配对，USB 连接、投屏或添加新设备也可能受影响。</p>
-          <p class="note">如遇问题可点「恢复 DLL」并重启。若目标文件已存在，确认后会直接覆盖，不保留旧副本。</p>
+          <p>改名停用虚拟网卡组件，可能影响 USB。</p>
+          <a class="shot" href="images/dll.png"><img width="1360" height="1048" loading="lazy" src="images/dll.png" alt="查看核对 DLL 路径和 USB 风险的界面大图"></a>
+          <p>登录 OPPO 互联并连接手机，核对安装目录中的 <code>wintun.dll</code>，确认改名后重启电脑。即使已配对，USB 连接、投屏或添加新设备仍可能受影响。</p>
+          <p class="note"><strong>恢复</strong>　保留改名后的文件，点「恢复 DLL」并重启。修复或恢复时若确认覆盖同名文件，将不保留旧副本。</p>
         </article>
       </div>
     </section>
