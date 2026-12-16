@@ -1,1 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#087f68"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="M13 19h22m-5-5 5 5-5 5M35 29H13m5-5-5 5 5 5"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>OPPO 互联 · 网卡修复</title>
+  <defs>
+    <linearGradient id="blue" x1=".64" y1="0" x2=".4" y2="1">
+      <stop stop-color="#31b6ff"/>
+      <stop offset=".51" stop-color="#006dff"/>
+      <stop offset=".82" stop-color="#005bff"/>
+      <stop offset="1" stop-color="#003fc4"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1=".42" y1="0" x2=".74" y2="1">
+      <stop stop-color="#61efff"/>
+      <stop offset=".45" stop-color="#00d6fa"/>
+      <stop offset="1" stop-color="#00bff4"/>
+    </linearGradient>
+    <linearGradient id="ink" x1=".28" y1="0" x2=".7" y2="1">
+      <stop stop-color="#23447a"/>
+      <stop offset="1" stop-color="#112958"/>
+    </linearGradient>
+  </defs>
+  <path fill="#fff" stroke="#dce5f0" stroke-width="2.2" d="M77 5h79c48 0 70 21 70 70v80c0 49-22 71-70 71H77c-50 0-72-22-72-71V75C5 26 27 5 77 5Z"/>
+  <g transform="translate(-25 -25) scale(.26)">
+    <path fill="url(#cyan)" d="M405 798H615Q660 798 683 759L803 550Q826 510 803 470L684 261Q661 222 614 222H500L512 324 594 470Q617 510 594 550L512 696Z"/>
+    <path fill="url(#blue)" d="M614 222H409Q362 222 340 261L221 470Q198 510 221 550L340 759C371 812 447 812 478 756L512 696 430 550Q407 510 430 470L548 261Q570 222 614 222Z"/>
+  </g>
+  <g transform="translate(187 187) scale(1.017)">
+    <circle r="60" fill="url(#ink)" stroke="white" stroke-width="7"/>
+    <g transform="rotate(45)">
+      <path fill="#fff" d="M-9 -46 Q-9 -48 -11 -47A24 24 0 0 0 -10 -4V23H10V-4A24 24 0 0 0 11 -47Q9 -48 9 -46V-25L0 -20 -9 -25Z"/>
+      <path fill="#5ce7ff" d="M-13 5H13V12H18Q21 12 21 15V40Q21 43 18 43H-18Q-21 43 -21 40V15Q-21 12 -18 12H-13Z"/>
+      <path stroke="#0D3561" stroke-width="4" d="M-12 39V27M-4 39V27M4 39V27M12 39V27"/>
+      <path fill="#112958" d="M-9 12h18v5H-9z"/>
+    </g>
+  </g>
+</svg>

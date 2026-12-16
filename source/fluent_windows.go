@@ -125,11 +125,20 @@ func toggleTheme() {
 	}
 }
 
+var drawAppIcon = u32.NewProc("DrawIconEx")
+
 func paintHeader(dc uintptr, v *uiView, w int32) {
 	dpi := v.dpi
 	fillRect(dc, nativeRect{0, 0, scale(w, dpi), scale(captionHeight, dpi)}, ui.canvas)
 	if v == &mainView && currentMode != modeNone {
 		return
+	}
+	if v.headerIcon != 0 {
+		size := uintptr(scale(24, dpi))
+		ok, _, _ := drawAppIcon.Call(dc, uintptr(scale(15, dpi)), uintptr(scale(9, dpi)), v.headerIcon, size, size, 0, 0, 3)
+		if ok != 0 {
+			return
+		}
 	}
 	badge := nativeRect{scale(15, dpi), scale(9, dpi), scale(39, dpi), scale(33, dpi)}
 	roundBox(dc, badge, ui.accent, ui.accent, dpi, 6)

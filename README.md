@@ -1,4 +1,4 @@
-# OPPO 互联 TUN 断网修复工具
+# <img src="docs/images/app.png" width="40" height="40" alt=""> OPPO 互联 TUN 断网修复工具
 
 安装 OPPO 互联后，**Clash / Mihomo 一开 TUN 就断网，关掉就能上网**？这个 Windows 工具可以帮你排查网卡冲突。
 
@@ -28,10 +28,10 @@
 
 ## 界面预览
 
-[![v1.14.1 首页，可独立选择三种修复方式](docs/images/home-light.png)](docs/使用说明.md#界面预览)
+[![v1.14.2 首页，可独立选择三种修复方式](docs/images/home-light.png)](docs/使用说明.md#界面预览)
 
 [查看深色界面、网卡选择和各项操作截图](docs/使用说明.md#界面预览)
 
-这是第三方开源工具，与 OPPO 官方无关。v1.14.1 的窗口标题仍为「OPPO互联占用虚拟网卡修复」。
+这是第三方开源工具，与 OPPO 官方无关。请认准右下角带扳手和网线插头的图标。
 
 [构建与发布](docs/发布说明.md) · [测试结果](TEST_RESULTS.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.txt)

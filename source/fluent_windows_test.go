@@ -33,6 +33,11 @@ func TestFluentHomeAndTheme(t *testing.T) {
 			for _, width := range []int32{600, 680, 1200} {
 				r := nativeRect{0, 0, scale(width, dpi), scale(600, dpi)}
 				handleDPI(&mainView, uintptr(dpi)|uintptr(dpi)<<16, unsafe.Pointer(&r))
+				// Windows 可能按显示器的实际 DPI 限制最小宽度。子控件坐标属于实际客户区。
+				var client nativeRect
+				if ok, _, _ := getClientRectProc.Call(h, uintptr(unsafe.Pointer(&client))); ok == 0 || client.Right <= 0 || client.Bottom <= 0 {
+					t.Fatal("无法取得实际客户区", dpi, width)
+				}
 				last := scale(130, dpi)
 				n := 0
 				for _, c := range mainView.controls {
@@ -42,8 +47,8 @@ func TestFluentHomeAndTheme(t *testing.T) {
 					var b nativeRect
 					u32.NewProc("GetWindowRect").Call(c.hwnd, uintptr(unsafe.Pointer(&b)))
 					u32.NewProc("MapWindowPoints").Call(0, h, uintptr(unsafe.Pointer(&b)), 2)
-					if !visibleStyleForTest(c.hwnd) || b.Top < last || b.Left < 0 || b.Right > r.Right || b.Bottom > r.Bottom {
-						t.Fatal("首页入口被遮挡", dpi, width, b)
+					if !visibleStyleForTest(c.hwnd) || b.Top < last || b.Left < 0 || b.Right > client.Right || b.Bottom > client.Bottom {
+						t.Fatal("首页入口被遮挡", dpi, width, b, client)
 					}
 					n++
 					last = b.Bottom

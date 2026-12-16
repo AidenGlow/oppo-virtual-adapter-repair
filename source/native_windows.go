@@ -75,12 +75,13 @@ type uiControl struct {
 	visible    bool
 }
 type uiView struct {
-	hwnd      uintptr
-	dpi       int32
-	fonts     [fontCount]uintptr
-	controls  []uiControl
-	scroll    int32
-	layingOut bool
+	hwnd       uintptr
+	dpi        int32
+	fonts      [fontCount]uintptr
+	headerIcon uintptr
+	controls   []uiControl
+	scroll     int32
+	layingOut  bool
 }
 
 var (
@@ -139,6 +140,11 @@ func (v *uiView) init(h uintptr) {
 	v.makeFonts()
 }
 func (v *uiView) makeFonts() {
+	// 标题栏按当前屏幕缩放选用相应尺寸的 EXE 图标。仅在创建和 DPI 变化时加载。
+	v.freeHeaderIcon()
+	inst, _, _ := getModule.Call(0)
+	size := uintptr(scale(24, v.dpi))
+	v.headerIcon, _, _ = u32.NewProc("LoadImageW").Call(inst, 1, 1, size, size, 0)
 	old := v.fonts
 	for i, size := range fontSizes {
 		family := "Microsoft YaHei UI"
@@ -163,7 +169,15 @@ func (v *uiView) makeFonts() {
 		}
 	}
 }
+func (v *uiView) freeHeaderIcon() {
+	if v.headerIcon != 0 {
+		u32.NewProc("DestroyIcon").Call(v.headerIcon)
+		v.headerIcon = 0
+	}
+}
+
 func (v *uiView) close() {
+	v.freeHeaderIcon()
 	for _, f := range v.fonts {
 		if f != 0 {
 			deleteObject.Call(f)

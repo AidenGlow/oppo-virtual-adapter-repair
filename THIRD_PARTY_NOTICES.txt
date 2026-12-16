@@ -1,4 +1,4 @@
-OPPO互联占用虚拟网卡修复 v1.9 第三方许可说明
+OPPO 互联 TUN 断网修复工具 第三方许可说明
 
 本项目自有源码的 MIT 许可证见 LICENSE。第三方组件按各自许可证分发。
 
@@ -12,7 +12,7 @@ OPPO互联占用虚拟网卡修复 v1.9 第三方许可说明
    vendor 源码未作本地修改。
 
 2. Go 运行时与标准库
-   本次 EXE 使用 Go 1.27.2 构建，包含 Go 运行时及标准库。
+   本次 EXE 使用 Go 1.27.5 构建，包含 Go 运行时及标准库。
    项目：https://go.dev/
    BSD 许可及版权声明副本：licenses/Go-LICENSE.txt。
 
@@ -30,6 +30,11 @@ OPPO互联占用虚拟网卡修复 v1.9 第三方许可说明
    https://github.com/flathub/io.github.Fndroid.clash_for_windows/blob/master/io.github.Fndroid.clash_for_windows.png
    保留其原有标识及权属；未将该图标声明为 MIT 授权。
    获取日期和素材清单：source/assets/README.md。
+
+4. 工具图标
+   本工具以 OPPO 互联（O+ Connect）的蓝青色标识为参考重绘图标，并添加网线插头与扳手角标。
+   原标识及有关商标归各自权利人所有，不包含在本项目的 MIT 许可中。
+   本项目为独立的第三方工具，与 OPPO 官方无关。
 
 Apache License 2.0 全文来源：
 https://www.apache.org/licenses/LICENSE-2.0.txt
