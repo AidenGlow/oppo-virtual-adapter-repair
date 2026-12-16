@@ -10,4 +10,4 @@
 
 常规测试在隔离副本中排除管理员资源。带图标的界面复测使用普通权限清单，保留每屏 DPI 设置。截图使用模拟网卡和示例路径。未在提权后的正式 EXE 中用实体鼠标跨屏拖动，未修改真实配置或验证手机连接和实际联网。
 
-[构建记录](verification/v1.14.2/build.json) · [界面截图](docs/使用说明.md#界面预览) · [上一版测试](https://github.com/AidenGlow/oppo-virtual-adapter-repair/blob/v1.14.1/TEST_RESULTS.md)
+[构建记录](verification/v1.14.2/build.json) · [界面截图](docs/使用说明.md#界面预览)
